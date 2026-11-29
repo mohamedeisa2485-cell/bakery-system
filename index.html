@@ -1,0 +1,1191 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>نظام متابعة المخبز</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* Layout: sidebar of sections (right, RTL) + working area; on phones the sidebar becomes a scrolling tab strip. Reports render on white A4 "paper". */
+:root{
+  --bg:#f3f5f1; --surface:#ffffff; --sunk:#e9ede6; --ink:#1b2620; --muted:#5d6a61; --line:#d8dfd5;
+  --accent:#2c6a4c; --accent-ink:#ffffff; --accent-soft:#dcebe2; --wheat:#b97a12; --wheat-soft:#f5e8cf;
+  --ok:#2c7a4b; --ok-soft:#dcefe3; --warn:#a86a00; --warn-soft:#f8ead0; --bad:#b3362c; --bad-soft:#f6dcd9;
+  --paper:#ffffff; --paper-ink:#111111; --paper-line:#444444; --paper-head:#e8eee9;
+  --f-display:"Reem Kufi","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --f-body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121815; --surface:#1a221d; --sunk:#232d27; --ink:#e6ece7; --muted:#9aa89f; --line:#2f3b34;
+  --accent:#5fb48a; --accent-ink:#0d1a13; --accent-soft:#1f3a2c; --wheat:#e0a845; --wheat-soft:#3a2e17;
+  --ok:#6cc792; --ok-soft:#1d3527; --warn:#e2ac4a; --warn-soft:#3a2d14; --bad:#ef8a80; --bad-soft:#3d1f1c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1a221d; --sunk:#232d27; --ink:#e6ece7; --muted:#9aa89f; --line:#2f3b34;
+  --accent:#5fb48a; --accent-ink:#0d1a13; --accent-soft:#1f3a2c; --wheat:#e0a845; --wheat-soft:#3a2e17;
+  --ok:#6cc792; --ok-soft:#1d3527; --warn:#e2ac4a; --warn-soft:#3a2d14; --bad:#ef8a80; --bad-soft:#3d1f1c; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;direction:rtl}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.side{background:var(--surface);border-inline-start:1px solid var(--line);padding-block:20px;padding-inline:14px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;gap:10px;align-items:center}
+.brand svg{flex:none}
+.brand b{font-family:var(--f-display);font-size:19px;line-height:1.2;display:block}
+.brand small{color:var(--muted);font-size:12px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{background:none;border:0;text-align:start;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:500;display:flex;gap:10px;align-items:center}
+.nav button:hover{background:var(--sunk);color:var(--ink)}
+.nav button[aria-current="page"]{background:var(--accent-soft);color:var(--ink);font-weight:700}
+.nav button .dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.nav button[aria-current="page"] .dot{background:var(--accent)}
+.navgroup{font-size:11.5px;color:var(--muted);letter-spacing:.02em;padding:10px 12px 2px}
+.who{margin-top:auto;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.role{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--wheat-soft);color:var(--ink);font-size:12px;font-weight:600}
+.main{padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+.main>.wrap{max-width:1180px;margin-inline:auto;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.top h1{font-family:var(--f-display);font-weight:700;font-size:26px;margin:0;line-height:1.25;text-wrap:balance}
+.top p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.card h2{font-size:16px;margin:0 0 12px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.card h2 small{font-weight:400;color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi span{color:var(--muted);font-size:12.5px}
+.kpi b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:700;line-height:1.2}
+.kpi .tot{color:var(--muted);font-size:12px;border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}
+.kpi .tot b{font-size:13px;color:var(--ink)}
+.kpi.hl{background:var(--accent-soft);border-color:transparent}
+.kpi.wh{background:var(--wheat-soft);border-color:transparent}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--sunk)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.sm{padding:3px 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.danger{color:var(--bad)}
+.btn.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--wheat);outline-offset:2px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=month],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-width:0;width:100%;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end}
+.form .wide{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{background:var(--sunk);font-weight:600;font-size:12.5px;color:var(--muted);position:sticky;top:0}
+tbody tr:hover td{background:var(--bg)}
+tfoot td{font-weight:700;background:var(--sunk)}
+td.n,th.n{text-align:end}
+td input,td select{padding:4px 6px;font-size:13px}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-bad{background:var(--bad-soft);color:var(--bad)}
+.p-mut{background:var(--sunk);color:var(--muted)}
+.mk{display:inline-flex;width:24px;height:22px;align-items:center;justify-content:center;border-radius:5px;font-weight:700;font-size:12.5px}
+.mk-ح{background:var(--ok-soft);color:var(--ok)}
+.mk-غ{background:var(--bad-soft);color:var(--bad)}
+.mk-إ{background:var(--warn-soft);color:var(--warn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:6px 14px;cursor:pointer;font-weight:700}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button[aria-pressed="true"][data-v="ح"]{background:var(--ok);color:var(--surface)}
+.seg button[aria-pressed="true"][data-v="غ"]{background:var(--bad);color:var(--surface)}
+.seg button[aria-pressed="true"][data-v="إ"]{background:var(--warn);color:var(--surface)}
+.attlist{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.attrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+.attrow:last-child{border-bottom:0}
+.attrow .nm{font-weight:600;min-width:0}
+.attrow .nm small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.times{display:flex;gap:6px;align-items:center}
+.times input{width:128px}
+.times[data-off="1"]{visibility:hidden}
+.bar{height:8px;background:var(--sunk);border-radius:9px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.chart svg{width:100%;height:auto;display:block}
+.chart .g{stroke:var(--line);stroke-width:1}
+.chart .pr{fill:var(--accent)}
+.chart .ds{fill:var(--wheat)}
+.chart text{fill:var(--muted);font-size:10px;font-family:var(--f-body)}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+.note{color:var(--muted);font-size:13px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.center{min-height:70vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.center .card{max-width:520px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:9px;font-weight:600;z-index:50;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:90vw}
+.distrows{display:flex;flex-direction:column;gap:6px}
+.distrow{display:grid;grid-template-columns:minmax(120px,2fr) 90px minmax(100px,1.5fr) minmax(100px,1.5fr) auto;gap:6px;align-items:center}
+.rtabs{display:flex;gap:6px;flex-wrap:wrap}
+.rtabs button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 14px;cursor:pointer;font-size:13.5px}
+.rtabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* paper */
+.paperwrap{overflow-x:auto;background:var(--sunk);border-radius:var(--r);padding:16px}
+.paper{direction:rtl;background:var(--paper);color:var(--paper-ink);width:748px;margin-inline:auto;font-family:var(--f-body);font-size:12px;line-height:1.45}
+.paper.land{width:1077px}
+.sheet{padding:22px 24px;background:var(--paper);min-height:400px}
+.sheet+.sheet{border-top:2px dashed var(--line)}
+.sheet h3{font-family:var(--f-display);text-align:center;font-size:19px;margin:0 0 2px}
+.sheet .sub{text-align:center;font-size:11.5px;margin-bottom:12px}
+.sheet h4{font-size:13px;margin:14px 0 6px}
+.sheet table{font-size:11.5px;width:100%}
+.sheet th,.sheet td{border:1px solid var(--paper-line);padding:4px 6px;color:var(--paper-ink);background:var(--paper);white-space:normal;text-align:center;position:static}
+.sheet th{background:var(--paper-head);font-weight:700}
+.sheet tfoot td{background:var(--paper-head)}
+.sheet .ltr{direction:ltr;font-family:Arial,Helvetica,sans-serif}
+.paper.en{direction:ltr}
+.paper.en .sheet,.paper.en .sheet h3{font-family:Arial,Helvetica,sans-serif}
+.paper.en .sheet td.nm{text-align:left}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.untr{border-inline-start:3px solid var(--warn)}
+.sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:26px;text-align:center;font-size:12px}
+.sigs b{display:block}
+.sigs .ln{margin-top:34px;border-top:1px solid var(--paper-line);width:70%;margin-inline:auto}
+.hrhead td{text-align:start}
+.sgrows tbody td{height:26px}
+.logos{display:flex;direction:ltr;justify-content:space-between;align-items:center;gap:20px;margin-bottom:12px;padding-bottom:8px;border-bottom:1.5px solid var(--paper-line)}
+.logos img{height:48px;width:auto;max-width:45%;object-fit:contain}
+.sheet{overflow:visible}
+.attsheet{padding:18px 16px}
+.attsheet table{font-size:9.5px;table-layout:auto}
+.attsheet th,.attsheet td{padding:3px 1px;overflow:hidden}
+.attsheet thead tr:nth-child(2) th{font-size:7.5px;font-weight:600}
+.attsheet thead th{font-size:8.5px}
+.attsheet td.nm{white-space:nowrap;text-align:right;padding-inline:5px}
+.attsheet .fri{background:var(--paper-head)}
+.attsheet td.k-غ{font-weight:700;text-decoration:underline}
+.attsheet td.k-إ{font-style:italic}
+.attinfo{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:11px;margin-bottom:8px}
+.rcv.sheet{direction:rtl;padding:10px 14px 4px;min-height:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+.rcv table{width:100%;border-collapse:collapse;table-layout:fixed}
+.rcv .rhd td{border:1px dashed #a6a6a6;padding:3px 10px;font-size:11.5px;text-align:start;background:#fff}
+.rcv .rhd td.lg{width:24%;text-align:center;padding:4px}
+.rcv .rhd td.lg img{height:52px;max-width:100%;object-fit:contain}
+.rcv .rhd td.lb{background:#c0e6f5;width:20%;border:1px solid #8a8a8a;font-weight:600}
+.rcv .rhd td.vl{background:#fff2cc;color:#1c2fa0;font-weight:700;text-align:center;border:1px solid #8a8a8a}
+.rcv .rt{color:#156082;font-size:19px;font-weight:700;text-align:center;margin:10px 0 0}
+.rcv .rs{color:#c00000;font-size:12px;font-weight:600;text-align:center}
+.rcv .rw{color:#156082;font-size:13px;font-weight:700;text-align:center;margin:8px 0 4px}
+.rcv .rg th{background:#156082;color:#fff;border:1px solid #fff;font-size:11px;font-weight:600;padding:4px 3px;line-height:1.3}
+.rcv .rg th.dt{font-size:10.5px;font-weight:700}
+.rcv .rg td{border:1px solid #6b6b6b;font-size:11px;padding:2px 4px;background:#fff;color:#111}
+.rcv .rg td.nm{text-align:right;font-size:12px}
+.rcv .rg td.ltr{font-size:12px}
+.rcv .rgw tbody td{height:31px}
+.rcv .rgw tbody tr.od td:nth-child(3),.rcv .rgw tbody tr.od td:nth-child(4),.rcv .rgw tbody tr.od td:nth-child(5){background:#c0e6f5}
+.rcv .rg tfoot td{background:#156082;color:#fff;font-weight:700;border:1px solid #fff;height:30px}
+.rcv .rgo tbody td{height:18px;font-size:10px;padding:0 3px}
+.rcv .rgo td.gy{background:#f2f2f2}
+.rcv .rsg tbody td{height:28px}
+.rcv .rgo~.rsg tbody td{height:25px}
+.rcv .rsg td.lbc{background:#c0e6f5;text-align:right;font-weight:600}
+.rcv .rf{display:flex;justify-content:space-between;font-size:9px;color:#444;margin-top:6px}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:env(safe-area-inset-top,0px);height:auto;z-index:5;padding-block:10px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border:0;border-bottom:1px solid var(--line);gap:8px}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+  .nav{flex-direction:row;overflow-x:auto;padding-bottom:8px}
+  .nav button{white-space:nowrap;padding:7px 11px}
+  .nav .dot,.navgroup{display:none}
+  .who{display:none}
+  .brand small{display:none}
+  .attrow{grid-template-columns:minmax(0,1fr);gap:8px}
+  .distrow{grid-template-columns:minmax(0,1fr) 80px auto}
+  .distrow .opt{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div id="root"><div class="center"><div class="card"><b>جارٍ تحميل نظام متابعة المخبز…</b><span class="note">يتم الاتصال بقاعدة البيانات المشتركة.</span></div></div></div>
+
+<script>
+/* Standalone shim: replaces claude.ai runtime (db/user/downloads) with browser localStorage. */
+(function(){
+const KEY='bakery_db_v1';
+let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){store={}}
+if(!Object.keys(store).length){store['cfg/main']={"items": [{"id": "i1", "min": 10, "name": "طحين (كيس 25 كغ)", "nameEn": "Flour (25 kg bag)", "stockName": "طحين", "unit": "كيس", "unitEn": "bag"}, {"id": "i2", "min": 3, "name": "زيت سيرج", "nameEn": "Vegetable oil (sirj)", "stockName": "سيرج", "unit": "لتر", "unitEn": "L"}, {"id": "i3", "min": 3, "name": "خميرة", "nameEn": "Yeast", "stockName": "خميرة", "unit": "بكيت", "unitEn": "pack"}, {"id": "i4", "min": 3, "name": "سكر", "nameEn": "Sugar", "stockName": "سكر", "unit": "كغ", "unitEn": "kg"}, {"id": "i5", "min": 3, "name": "ملح", "nameEn": "Salt", "stockName": "ملح", "unit": "كغ", "unitEn": "kg"}, {"id": "i6", "min": 0, "name": "جبنة فيتا", "nameEn": "Feta cheese", "stockName": "", "unit": "وحدة", "unitEn": "unit"}, {"id": "i7", "min": 0, "name": "خل", "nameEn": "Vinegar", "stockName": "", "unit": "وحدة", "unitEn": "unit"}, {"id": "i8", "min": 0, "name": "كاكاو", "nameEn": "Cocoa", "stockName": "", "unit": "كغ", "unitEn": "kg"}, {"id": "i9", "min": 0, "name": "قرفة", "nameEn": "Cinnamon", "stockName": "", "unit": "كغ", "unitEn": "kg"}, {"id": "i10", "min": 0, "name": "صلصة", "nameEn": "Tomato paste", "stockName": "", "unit": "وحدة", "unitEn": "unit"}, {"id": "i11", "min": 0, "name": "بهارات", "nameEn": "Spices", "stockName": "", "unit": "غم", "unitEn": "g"}, {"id": "i12", "min": 0, "name": "حلاوة", "nameEn": "Halawa", "stockName": "", "unit": "وحدة", "unitEn": "unit"}, {"id": "i13", "min": 0, "name": "حليب", "nameEn": "Milk", "stockName": "", "unit": "كغ", "unitEn": "kg"}, {"id": "i14", "min": 3, "name": "نايلون", "nameEn": "Plastic bags (nylon)", "stockName": "نايلون أبيض", "unit": "كغ", "unitEn": "kg"}, {"id": "i15", "min": 0, "name": "لفة شرينك", "nameEn": "Shrink-wrap roll", "stockName": "", "unit": "لفة", "unitEn": "roll"}, {"id": "i16", "min": 300, "name": "حطب", "nameEn": "Firewood", "stockName": "حطب أبيض", "unit": "كغ", "unitEn": "kg"}, {"id": "i17", "min": 0, "name": "زيتون أسود", "nameEn": "Black olives", "stockName": "", "unit": "وحدة", "unitEn": "unit"}, {"id": "i18", "min": 0, "name": "سائل جلي", "nameEn": "Dishwashing liquid", "stockName": "", "unit": "وحدة", "unitEn": "unit"}, {"id": "imww1thg6ze7u", "min": 5, "name": "سلكة جلي", "unit": "عدد"}], "camps": [{"area": "", "families": null, "name": "طيبة", "nameEn": "Tayba", "notes": ""}, {"area": "", "families": null, "name": "رقية", "nameEn": "Ruqayya", "notes": ""}, {"area": "", "families": null, "name": "فريق العمل", "nameEn": "Bakery staff", "notes": ""}, {"area": "", "families": null, "name": "الرحمة", "nameEn": "Al-Rahma", "notes": ""}, {"area": "", "families": null, "name": "الاسرى", "nameEn": "Al-Asra", "notes": ""}, {"area": "", "families": null, "name": "المنطار", "nameEn": "Al-Muntar", "notes": ""}, {"area": "", "families": null, "name": "الضريبة", "nameEn": "Al-Dariba", "notes": ""}, {"area": "", "families": null, "name": "الفوايدة", "nameEn": "Al-Fawayda", "notes": ""}, {"area": "", "families": null, "name": "متنوعة", "nameEn": "Miscellaneous", "notes": ""}, {"area": "", "families": null, "name": "الاخوة", "nameEn": "Al-Ikhwa", "notes": ""}, {"area": "", "families": null, "name": "فارس المصري", "nameEn": "Fares Al-Masri", "notes": ""}, {"area": "", "families": null, "name": "الوفاء", "nameEn": "Al-Wafa", "notes": ""}, {"area": "", "families": null, "name": "الهداية الضريبة", "nameEn": "Al-Hidaya (Al-Dariba)", "notes": ""}, {"area": "", "families": null, "name": "الصناعة", "nameEn": "Al-Sina'a", "notes": ""}, {"area": "", "families": null, "name": "عشوائي", "nameEn": "Walk-in (unassigned)", "notes": ""}, {"area": "", "families": null, "name": "مخيم (غير محدد)", "nameEn": "Camp (unspecified)", "notes": ""}], "plan": {"end": "", "loaves": 10, "rows": [{"camp": "الوفاء", "families": 84, "group": "أ", "notes": "", "perFamily": 1, "persons": 465, "type": "أساسي"}, {"camp": "الصناعة", "families": 30, "group": "أ", "notes": "", "perFamily": 1, "persons": 126, "type": "أساسي"}, {"camp": "الرحمة", "families": 13, "group": "أ", "notes": "", "perFamily": 1, "persons": 57, "type": "إضافي - مجموعة 1"}, {"camp": "الاسرى", "families": 78, "group": "ب", "notes": "", "perFamily": 1, "persons": 347, "type": "أساسي"}, {"camp": "المنطار", "families": 32, "group": "ب", "notes": "", "perFamily": 1, "persons": 148, "type": "أساسي"}, {"camp": "الرحمة", "families": 13, "group": "ب", "notes": "", "perFamily": 1, "persons": 56, "type": "إضافي - مجموعة 2"}, {"camp": "فريق العمل", "families": 7, "group": "يومي", "notes": "7 عاملات × 1.5 ربطة يومياً (مقرّبة لأعلى)", "perFamily": 1.5, "persons": 0, "type": "عاملات المخبز"}], "start": "2026-10-19"}, "project": {"bakery": "مخبز الوسام/الصناعة", "bakeryEn": "Al-Wesam Bakery / Al-Sina'a", "code": "HHO-PEF-Multisectoral-2026", "name": "Strategic Humanitarian Partnership Program between HHO and PEF", "titleAr": "برنامج الشراكة الإنسانية الاستراتيجية بين (HHO) وجمعية أصدقاء البيئة الفلسطينية (PEF)"}, "settings": {"defaultIn": "05:00", "defaultOut": "12:00", "paidLeave": false, "prodItems": ["i1", "i2", "i3", "i4", "i5", "i14", "i16"]}, "workers": [], "glossary": []};}
+const subs=[];
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){const er=new Error('quota');er.code='quota_exceeded';throw er}}
+function snapDoc(p){const v=store[p];return {exists:v!==undefined,id:p.split('/').pop(),data:()=>JSON.parse(JSON.stringify(v))}}
+function snapCol(c){const docs=Object.keys(store).filter(k=>k.startsWith(c+'/')&&k.split('/').length===2).sort().map(snapDoc);return {docs,size:docs.length,empty:!docs.length}}
+function notify(){subs.forEach(s=>{try{s()}catch(e){console.warn(e)}})}
+const db={
+  doc(p){return {
+    async get(){return snapDoc(p)},
+    async set(d){store[p]=JSON.parse(JSON.stringify(d));persist();setTimeout(notify,0)},
+    async update(d){store[p]=Object.assign({},store[p]||{},JSON.parse(JSON.stringify(d)));persist();setTimeout(notify,0)},
+    async delete(){delete store[p];persist();setTimeout(notify,0)},
+    onSnapshot(cb){const f=()=>cb(snapDoc(p));subs.push(f);setTimeout(f,0);return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}}
+  }},
+  collection(c){return {
+    async get(){return snapCol(c)},
+    onSnapshot(cb){const f=()=>cb(snapCol(c));subs.push(f);setTimeout(f,0);return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}}
+  }}
+};
+const user={async id(){return 'local'},async isOwner(){return true},async profiles(ids){const o={};ids.forEach(i=>o[i]={name:'هذا الجهاز'});return o}};
+const downloads={async save({filename,data}){const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}};
+window.claude={use:async n=>({db,user,downloads})[n]||null};
+/* backup / restore */
+window.bkBackup=function(){downloads.save({filename:'نسخة احتياطية - المخبز - '+new Date().toISOString().slice(0,10)+'.json',data:new Blob([JSON.stringify(store,null,1)],{type:'application/json'})})};
+window.bkRestore=function(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(typeof d!=='object'||!d)throw 0;if(!confirm('سيتم استبدال كل بيانات هذا الجهاز بمحتوى الملف. متابعة؟'))return;store=d;persist();location.reload()}catch(e){alert('الملف غير صالح')}};i.click()};
+document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.className='bkbar';b.innerHTML='<button type="button" onclick="bkBackup()">⬇ نسخة احتياطية</button><button type="button" onclick="bkRestore()">⬆ استرجاع</button>';document.body.appendChild(b)});
+})();
+</script>
+<style>.bkbar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;display:flex;gap:6px;z-index:40}.bkbar button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 10px;font:600 12.5px var(--f-body);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}@media print{.bkbar{display:none}}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+(function(){
+"use strict";
+/* ============ helpers ============ */
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const fmt=(v,d=0)=>{if(v===''||v==null||!isFinite(v))return '–';return Number(v).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:0})};
+const fmt2=v=>(v===''||v==null||!isFinite(v))?'–':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const wd=s=>pd(s).getDay();
+const dayAr=s=>DAYS[wd(s)];
+const monthAr=m=>{const[y,mm]=m.split('-');return MONTHS[+mm-1]+' '+y};
+const monthEn=m=>{const[y,mm]=m.split('-');return MONTHS_EN[+mm-1]+', '+y};
+const dmy=s=>{if(!s)return '';const[a,b,c]=s.split('-');return c+'/'+b+'/'+a};
+const mdy=s=>{if(!s)return '';const[a,b,c]=s.split('-');return (+b)+'/'+(+c)+'/'+a};
+const t12=t=>{if(!t)return '';let[h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap};
+const daysIn=m=>{const[y,mm]=m.split('-').map(Number);return new Date(y,mm,0).getDate()};
+const monthDates=m=>{const n=daysIn(m);return Array.from({length:n},(_,i)=>m+'-'+String(i+1).padStart(2,'0'))};
+const addMonth=(m,k)=>{const d=pd(m+'-01');d.setMonth(d.getMonth()+k);return iso(d).slice(0,7)};
+const uid8=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let toastT;
+function toast(msg){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+
+/* ============ state ============ */
+const S={db:null,user:null,uid:null,owner:false,role:null,cfg:null,cfgLoaded:false,roles:{members:{}},access:[],
+  prod:{},dist:{},att:{},stock:{},adj:{},loaded:{},view:'dash',month:today().slice(0,7),rpt:'donor',names:{},downloads:null,writeErr:false};
+try{const v=localStorage.getItem('bk_view');if(v)S.view=v}catch(e){}
+
+const C=()=>S.cfg||{items:[],camps:[],workers:[],plan:{rows:[]},settings:{},project:{}};
+const item=id=>C().items.find(i=>i.id===id)||{name:id,unit:''};
+const workersAll=()=>C().workers||[];
+const workersActive=()=>workersAll().filter(w=>w.active!==false);
+const prodItems=()=>(C().settings.prodItems||[]).map(item).filter(Boolean);
+
+/* ---- flatten ---- */
+function prodDays(m){return (S.prod[m]&&S.prod[m].days)||{}}
+function allProd(){const o={};Object.values(S.prod).forEach(d=>Object.assign(o,d.days||{}));return o}
+function distDays(m){return (S.dist[m]&&S.dist[m].days)||{}}
+function allDist(){const o={};Object.values(S.dist).forEach(d=>Object.assign(o,d.days||{}));return o}
+function attDays(m){return (S.att[m]&&S.att[m].days)||{}}
+function allMoves(){let a=[];Object.values(S.stock).forEach(d=>a=a.concat(d.moves||[]));return a.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0)}
+function adjOf(m){return (S.adj[m]&&S.adj[m].items)||[]}
+function months(){const s=new Set([today().slice(0,7),S.month]);['prod','dist','att','stock','adj'].forEach(k=>Object.keys(S[k]).forEach(m=>s.add(m)));return [...s].sort()}
+const distTotal=d=>{const r=allDist()[d];return r?(r.rows||[]).reduce((a,x)=>a+num(x.qty),0):0};
+
+/* ---- plan ---- */
+const GROUP_DAYS={'أ':[6,1,3],'ب':[0,2,4]};
+function planRowQty(r){return Math.ceil(num(r.families)*num(r.perFamily||1))}
+function planActive(r,date){const w=wd(date);if(w===5)return false;if(r.group==='يومي')return true;return (GROUP_DAYS[r.group]||[]).includes(w)}
+function inPlan(date){const p=C().plan||{};if(!p.start||date<p.start)return false;if(p.end&&date>p.end)return false;return true}
+function plannedFor(date){if(!inPlan(date))return [];return (C().plan.rows||[]).filter(r=>r.camp&&planActive(r,date)).map(r=>({camp:r.camp,qty:planRowQty(r)}))}
+const planCamps=()=>new Set((C().plan.rows||[]).map(r=>r.camp).filter(Boolean));
+
+/* ---- month stats ---- */
+function monthStats(m){
+  const pdays=prodDays(m);const dates=Object.keys(pdays).sort();
+  let work=0,stop=0,prod=0,flour=0;const flourId=(C().settings.prodItems||[])[0]||'i1';
+  dates.forEach(d=>{const p=pdays[d];if(p.status==='عمل'){work++;prod+=num(p.bundles);flour+=num((p.use||{})[flourId])}else stop++});
+  const dd=distDays(m);let dist=0;const camps={};
+  Object.entries(dd).forEach(([d,v])=>(v.rows||[]).forEach(r=>{dist+=num(r.qty);camps[r.camp]=(camps[r.camp]||0)+num(r.qty)}));
+  let planned=0,planDist=0;const pc=planCamps();
+  dates.forEach(d=>{if(pdays[d].status!=='عمل')return;plannedFor(d).forEach(x=>planned+=x.qty);
+    if(inPlan(d))((dd[d]||{}).rows||[]).forEach(r=>{if(pc.has(r.camp))planDist+=num(r.qty)})});
+  const pay=payroll(m);
+  return {work,stop,prod,flour,perBag:flour?prod/flour:'',avg:work?prod/work:'',dist,camps,campCount:Object.keys(camps).length,planned,planDist,planPct:planned?planDist/planned:'',labor:pay.total,laborPer:prod?pay.total/prod:''};
+}
+function allStats(){
+  const ms=months().filter(m=>Object.keys(prodDays(m)).length||Object.keys(distDays(m)).length||Object.keys(attDays(m)).length);
+  const per=ms.map(m=>[m,monthStats(m)]);const A={months:ms,per,camps:{},att:{}};
+  ['work','stop','prod','flour','dist','planned','planDist','labor'].forEach(k=>A[k]=per.reduce((a,[,x])=>a+num(x[k]),0));
+  per.forEach(([,x])=>Object.entries(x.camps).forEach(([c,q])=>A.camps[c]=(A.camps[c]||0)+q));
+  ms.forEach(m=>Object.values(attDays(m)).forEach(v=>Object.entries(v.m||{}).forEach(([w,k])=>{if(k==='ح')A.att[w]=(A.att[w]||0)+1})));
+  A.campCount=Object.keys(A.camps).length;A.perBag=A.flour?A.prod/A.flour:'';A.avg=A.work?A.prod/A.work:'';A.planPct=A.planned?A.planDist/A.planned:'';A.laborPer=A.prod?A.labor/A.prod:'';
+  return A;
+}
+function workDates(m){const p=prodDays(m);return Object.keys(p).filter(d=>p[d].status==='عمل').sort()}
+function payroll(m){
+  const ad=attDays(m);const wds=new Set(workDates(m));const paidLeave=!!C().settings.paidLeave;const adj=adjOf(m);
+  const rows=workersAll().map(w=>{
+    let pr=0,ab=0,lv=0,rec=0;
+    Object.entries(ad).forEach(([d,v])=>{const k=(v.m||{})[w.id];if(!k)return;if(k==='ح')pr++;else if(k==='غ')ab++;else if(k==='إ')lv++;if(wds.has(d))rec++});
+    const unrec=Math.max(0,wds.size-rec);
+    const paid=pr+(paidLeave?lv:0);const basic=paid*num(w.wage);
+    let bonus=0,ded=0;adj.filter(a=>a.wid===w.id).forEach(a=>{if(a.type==='مكافأة')bonus+=num(a.amount);else ded+=num(a.amount)});
+    return {w,pr,ab,lv,unrec,paid,basic,bonus,ded,net:basic+bonus-ded};
+  }).filter(r=>r.w.active!==false||r.pr||r.ab||r.lv);
+  return {rows,total:rows.reduce((a,r)=>a+r.net,0),workDays:wds.size};
+}
+function attMonth(m){
+  const ad=attDays(m),dates=monthDates(m),wds=new Set(workDates(m));const daily={};const tot={ح:0,غ:0,إ:0,unrec:0};
+  dates.forEach(d=>daily[d]=Object.values((ad[d]||{}).m||{}).filter(x=>x==='ح').length);
+  const rows=workersAll().filter(w=>Object.values(ad).some(v=>(v.m||{})[w.id])||(w.active!==false&&(!w.contractEnd||w.contractEnd>=m+'-01')&&(!w.contractDate||w.contractDate<=m+'-31'))).map(w=>{
+    const marks={},c={ح:0,غ:0,إ:0};let rec=0;
+    dates.forEach(d=>{const k=((ad[d]||{}).m||{})[w.id];if(k){marks[d]=k;c[k]=(c[k]||0)+1;if(wds.has(d))rec++}});
+    const unrec=Math.max(0,wds.size-rec);tot.ح+=c.ح;tot.غ+=c.غ;tot.إ+=c.إ;tot.unrec+=unrec;
+    const den=c.ح+c.غ+unrec;return {w,marks,c,unrec,pct:den?c.ح/den:''};
+  });
+  return {dates,rows,daily,tot,workDays:wds.size};
+}
+function stockBalance(){
+  const mv=allMoves();const cons={};let workDays=0;
+  Object.values(allProd()).forEach(p=>{if(p.status==='عمل')workDays++;Object.entries(p.use||{}).forEach(([k,v])=>cons[k]=(cons[k]||0)+num(v))});
+  return C().items.map(it=>{
+    let open=0,inn=0,out=0,adj=0;
+    mv.filter(x=>x.item===it.id).forEach(x=>{const q=num(x.qty);if(x.type==='رصيد افتتاحي')open+=q;else if(x.type==='وارد')inn+=q;else if(x.type==='صرف'||x.type==='تالف')out+=q;else adj+=q});
+    const c=cons[it.id]||0;const bal=open+inn-out+adj-c;const avg=c&&workDays?c/workDays:'';const cover=avg?(bal<=0?0:bal/avg):'';
+    let st='جيد',cls='p-ok';if(bal<0){st='رصيد سالب';cls='p-bad'}else if(num(it.min)>0&&bal<=num(it.min)){st='اطلب توريد';cls='p-warn'}
+    return {it,open,inn,out,adj,cons:c,bal,avg,cover,st,cls};
+  });
+}
+
+const monthFrom=m=>m+'-01',monthTo=m=>m+'-'+String(daysIn(m)).padStart(2,'0');
+function rng(){if(!S.from||!S.to){S.from=monthFrom(S.month);S.to=monthTo(S.month)}if(S.from>S.to){const t=S.from;S.from=S.to;S.to=t}return [S.from,S.to]}
+const rangeLabel=()=>{const[f,t]=rng();return EN?'From '+dmy(f)+' to '+dmy(t):'من '+dmy(f)+' إلى '+dmy(t)};
+const rangeFile=()=>{const[f,t]=rng();return dmy(f).replace(/\//g,'-')+(EN?' to ':' إلى ')+dmy(t).replace(/\//g,'-')};
+function rangeStats(f,t){const P=allProd(),D=allDist();let work=0,stop=0,prod=0,flour=0,dist=0;const camps={};const flourId=(C().settings.prodItems||[])[0]||'i1';
+  Object.keys(P).forEach(d=>{if(d<f||d>t)return;const p=P[d];if(p.status==='عمل'){work++;prod+=num(p.bundles);flour+=num((p.use||{})[flourId])}else stop++});
+  Object.keys(D).forEach(d=>{if(d<f||d>t)return;(D[d].rows||[]).forEach(r=>{dist+=num(r.qty);camps[r.camp]=(camps[r.camp]||0)+num(r.qty)})});
+  return {work,stop,prod,flour,dist,camps,perBag:flour?prod/flour:'',avg:work?prod/work:''}}
+/* all stock events of one item, signed, sorted */
+function itemEvents(id){
+  const ev=[];const ord={'رصيد افتتاحي':0,'وارد':1,'تسوية جرد':2,'صرف':3,'تالف':3};
+  allMoves().filter(x=>x.item===id).forEach(x=>{const q=num(x.qty);const sign=(x.type==='صرف'||x.type==='تالف')?-1:1;ev.push({date:x.date,kind:x.type,o:ord[x.type]??2,qty:sign*q,source:x.source||'',ref:x.ref||'',notes:x.notes||''})});
+  Object.entries(allProd()).forEach(([d,p])=>{const q=num((p.use||{})[id]);if(q)ev.push({date:d,kind:'استهلاك إنتاج',o:4,qty:-q,source:'',ref:'',notes:T('إنتاج '+fmt(p.bundles)+' ربطة','Production: '+fmt(p.bundles)+' bundles')})});
+  return ev.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.o-b.o);
+}
+function ledger(id,f,t){
+  const ev=itemEvents(id);let open=0;ev.filter(e=>e.date<f||(e.kind==='رصيد افتتاحي'&&e.date<=t)).forEach(e=>open+=e.qty);
+  let bal=open;const tot={inn:0,out:0,adj:0,cons:0};
+  const rows=ev.filter(e=>e.date>=f&&e.date<=t&&e.kind!=='رصيد افتتاحي').map(e=>{bal+=e.qty;
+    if(e.kind==='استهلاك إنتاج')tot.cons-=e.qty;else if(e.kind==='صرف'||e.kind==='تالف')tot.out-=e.qty;else if(e.kind==='تسوية جرد')tot.adj+=e.qty;else tot.inn+=e.qty;
+    return {...e,bal}});
+  return {open,rows,tot,close:bal};
+}
+function stockPeriod(f,t){return C().items.map(it=>{const L=ledger(it.id,f,t);return {it,...L}}).filter(x=>x.open||x.rows.length)}
+
+/* ============ db ============ */
+const COLS=['prod','dist','att','stock','adj'];
+async function boot(){
+  if(!window.claude||!claude.use){return fatal('افتح هذه الصفحة من حسابك في claude.ai لاستخدام النظام.')}
+  const [db,user,dl]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')]);
+  S.db=db;S.user=user;S.downloads=dl;
+  if(!db)return fatal('قاعدة البيانات غير متاحة في هذا العرض. سجّل الدخول إلى claude.ai وافتح الرابط الذي شاركه معك مدير المخبز.');
+  S.uid=user?await user.id():null;S.owner=user?await user.isOwner():false;
+  db.doc('cfg/main').onSnapshot(s=>{S.cfg=s.exists?s.data():null;S.cfgLoaded=true;resolveRole();},e=>console.warn(e));
+  db.doc('cfg/roles').onSnapshot(s=>{S.roles=s.exists?s.data():{members:{}};S.rolesLoaded=true;resolveRole();},e=>console.warn(e));
+  COLS.forEach(c=>db.collection(c).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S[c]=o;S.loaded[c]=true;liveRender()},e=>console.warn(c,e)));
+  if(S.owner){db.collection('access').onSnapshot(s=>{S.access=s.docs.map(d=>({id:d.id,...d.data()}));liveRender()},()=>{})}
+  else if(S.uid){db.doc('access/'+S.uid).onSnapshot(s=>{S.myReq=s.exists?s.data():null;if(!S.role)renderGate()},()=>{})}
+  setTimeout(()=>{if(!S.cfgLoaded){S.cfgLoaded=true;resolveRole()}},9000);
+}
+function fatal(msg){$('#root').innerHTML=`<div class="center"><div class="card"><b>تعذر فتح النظام</b><span class="note">${esc(msg)}</span></div></div>`}
+let lastRole;
+function resolveRole(){
+  if(!S.cfgLoaded)return;
+  if(!S.owner&&!S.rolesLoaded)return;
+  const r=S.owner?'admin':((S.roles.members||{})[S.uid]||null);
+  S.role=r;
+  if(!r){renderGate();lastRole=null;return}
+  if(r==='att'&&!['att','attrpt'].includes(S.view))S.view='att';
+  if(r!==lastRole){lastRole=r;renderApp();}else liveRender(true);
+}
+async function save(path,data){
+  try{await S.db.doc(path).set(data);return true}
+  catch(e){console.warn(e);toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة البيانات. احذف سجلات قديمة.':'لم يُحفظ التعديل. تأكد من صلاحيتك واتصالك ثم أعد المحاولة.');return false}
+}
+const stamp=()=>({by:S.uid||'',at:new Date().toISOString()});
+
+/* ============ gate (no role) ============ */
+function renderGate(){
+  if(S.role)return;
+  let body;
+  if(!S.uid){body=`<b>لا يمكن التعرف على حسابك</b><span class="note">سجّل الدخول إلى claude.ai ثم افتح الرابط مرة أخرى.</span>`}
+  else if(S.myReq){body=`<b>طلبك قيد المراجعة</b><span class="note">أرسلت طلب دخول بصفة «${S.myReq.want==='admin'?'إدارة المخبز':'مسئولة العاملات'}». عندما يوافق مدير النظام ستظهر لك الصفحات تلقائياً.</span>`}
+  else body=`<b>مرحباً بك في نظام متابعة المخبز</b><span class="note">حسابك غير مضاف بعد. اختر صفتك وأرسل طلب الدخول، وسيوافق عليه مدير النظام.</span>
+    <div class="tools" style="justify-content:center"><button class="btn pri" data-req="att">أنا مسئولة العاملات</button><button class="btn" data-req="admin">أنا من إدارة المخبز</button></div>`;
+  $('#root').innerHTML=`<div class="center"><div class="card">${logo(44)}${body}</div></div>`;
+  $$('[data-req]').forEach(b=>b.onclick=async()=>{b.disabled=true;if(await save('access/'+S.uid,{want:b.dataset.req,at:new Date().toISOString()}))toast('تم إرسال الطلب')});
+}
+function logo(s=34){return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--accent)"/><path d="M9 25c0-6 5-11 11-11s11 5 11 11v2H9z" fill="var(--wheat)"/><path d="M14 22c1-2 2-3 3-3M20 21c0-2 1-3 2-3M25 22c0-1 1-2 2-2" stroke="var(--accent)" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="8" y="27" width="24" height="3" rx="1.5" fill="var(--accent-ink)"/></svg>`}
+
+/* ============ app shell ============ */
+const NAV=[
+  {g:'المتابعة'},
+  {id:'dash',t:'لوحة المتابعة',r:'admin'},
+  {g:'الإدخال اليومي'},
+  {id:'prod',t:'الإنتاج اليومي',r:'admin'},
+  {id:'dist',t:'توزيع الخبز',r:'admin'},
+  {id:'att',t:'الحضور والدوام',r:'att'},
+  {id:'stock',t:'التوريدات والمخزن',r:'admin'},
+  {g:'الخطة والعاملون'},
+  {id:'plan',t:'خطة التوزيع',r:'admin'},
+  {id:'pay',t:'الرواتب والمستحقات',r:'admin'},
+  {g:'التقارير'},
+  {id:'reports',t:'التقارير والطباعة',r:'admin'},
+  {id:'attrpt',t:'كشوف الحضور',r:'att'},
+  {g:'الإعدادات'},
+  {id:'settings',t:'القوائم والإعدادات',r:'admin'},
+];
+const canSee=n=>S.role==='admin'||n.r==='att';
+function renderApp(){
+  const items=NAV.filter(n=>n.g||canSee(n));
+  const nav=items.map((n,i)=>n.g?(items[i+1]&&!items[i+1].g?`<div class="navgroup">${n.g}</div>`:''):`<button data-nav="${n.id}" ${S.view===n.id?'aria-current="page"':''}><span class="dot"></span>${n.t}</button>`).join('');
+  $('#root').innerHTML=`<div class="app"><aside class="side"><div class="brand">${logo()}<div><b>متابعة المخبز</b><small>${esc(C().project.bakery||'')}</small></div></div><nav class="nav">${nav}</nav>
+  <div class="who">صفتك: <span class="role">${S.role==='admin'?(S.owner?'مدير النظام':'إدارة المخبز'):'مسئولة العاملات'}</span></div></aside>
+  <main class="main"><div class="wrap" id="view"></div></main></div>`;
+  $$('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));
+  if(!NAV.find(n=>n.id===S.view&&canSee(n)))S.view=S.role==='admin'?'dash':'att';
+  renderView();
+}
+function go(v){S.view=v;S.edit=null;try{localStorage.setItem('bk_view',v)}catch(e){}$$('[data-nav]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.nav===v));$$('[data-nav]').forEach(b=>{if(b.dataset.nav===v)b.setAttribute('aria-current','page')});renderView();window.scrollTo(0,0)}
+function monthPicker(){const ms=months();return `<label class="f">الشهر<select id="mpick">${ms.map(m=>`<option value="${m}" ${m===S.month?'selected':''}>${monthAr(m)}</option>`).join('')}</select></label>`}
+function head(title,sub,tools=''){return `<div class="top"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${tools}</div></div>`}
+function renderView(){
+  const v=$('#view');if(!v)return;
+  if(!S.cfg){v.innerHTML=head('لا توجد إعدادات بعد','')+`<div class="card empty">لم تُضف القوائم الأساسية (الأصناف، المخيمات، العاملون) بعد.</div>`;return}
+  const V=VIEWS[S.view];v.innerHTML=V.shell();
+  const mp=$('#mpick');if(mp)mp.onchange=()=>{S.month=mp.value;S.from=monthFrom(S.month);S.to=monthTo(S.month);S.edit=null;renderView()};
+  V.bind&&V.bind();liveRender(true);
+}
+function liveRender(force){
+  if(!S.role||!S.cfg)return;const V=VIEWS[S.view];const el=$('#live');
+  if(!el){return}
+  if(!force&&V.busy&&V.busy())return;
+  el.innerHTML=V.live();V.bindLive&&V.bindLive();bindArm(el);
+}
+function bindArm(el){$$('[data-arm]',el).forEach(b=>{b.addEventListener('click',ev=>{if(!b.classList.contains('armed')){ev.stopImmediatePropagation();b.classList.add('armed');const old=b.textContent;b.textContent='تأكيد الحذف';setTimeout(()=>{b.classList.remove('armed');b.textContent=old},3500)}},true)})}
+
+/* ============ views ============ */
+const VIEWS={};
+
+/* ---- dashboard ---- */
+VIEWS.dash={
+  shell:()=>head('لوحة المتابعة','ملخص عمل المخبز في الشهر المختار والإجمالي لكل الشهور',monthPicker())+`<div id="live"></div>`,
+  live(){
+    const m=S.month,st=monthStats(m);const pdays=prodDays(m);const dates=Object.keys(pdays).sort();
+    const A=allStats();
+    const k=(t,key,f,cls='')=>`<div class="kpi ${cls}"><span>${t}</span><b>${f(st[key])}</b><small class="tot">كل الشهور: <b>${f(A[key])}</b></small></div>`;
+    const n0=v=>fmt(v),n1=v=>fmt(v,1),pc=v=>v===''?'–':fmt(v*100)+'%',usd=v=>v===''?'–':fmt2(v)+' $';
+    const low=stockBalance().filter(x=>x.cls!=='p-ok');
+    let html=`<p class="note" style="margin:0">الرقم الكبير لشهر ${monthAr(m)}، والسطر الصغير هو الإجمالي لكل الشهور (${A.months.length?monthAr(A.months[0])+' إلى '+monthAr(A.months[A.months.length-1]):'–'}).</p>
+    <div class="kpis">${k('إجمالي الإنتاج (ربطة)','prod',n0,'hl')}${k('إجمالي الموزع (ربطة)','dist',n0,'wh')}${k('أيام العمل','work',n0)}${k('أيام التوقف','stop',n0)}
+    ${k('الطحين المستهلك (كيس)','flour',n1)}${k('ربطة لكل كيس','perBag',n1)}${k('متوسط الإنتاج ليوم العمل','avg',n1)}${k('جهات مستفيدة','campCount',n0)}
+    ${k('المخطط حسب الخطة','planned',n0)}${k('نسبة إنجاز الخطة','planPct',pc)}${k('تكلفة العمالة ($)','labor',n0)}${k('تكلفة العمالة لكل ربطة','laborPer',usd)}</div>
+    <div class="card"><h2>مقارنة الشهور <small>مع الإجمالي</small></h2><div class="tbl"><table><thead><tr><th>الشهر</th><th class="n">أيام العمل</th><th class="n">أيام التوقف</th><th class="n">الإنتاج (ربطة)</th><th class="n">الموزع (ربطة)</th><th class="n">الطحين (كيس)</th><th class="n">ربطة/كيس</th><th class="n">متوسط الإنتاج اليومي</th><th class="n">جهات مستفيدة</th><th class="n">تكلفة العمالة ($)</th><th class="n">تكلفة/ربطة</th></tr></thead><tbody>
+    ${A.per.map(([mm,x])=>`<tr${mm===m?' style="font-weight:700"':''}><td>${monthAr(mm)}</td><td class="n">${x.work}</td><td class="n">${x.stop}</td><td class="n">${fmt(x.prod)}</td><td class="n">${fmt(x.dist)}</td><td class="n">${fmt(x.flour,1)}</td><td class="n">${fmt(x.perBag,1)}</td><td class="n">${fmt(x.avg,1)}</td><td class="n">${x.campCount}</td><td class="n">${fmt(x.labor)}</td><td class="n">${usd(x.laborPer)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>الإجمالي</td><td class="n">${A.work}</td><td class="n">${A.stop}</td><td class="n">${fmt(A.prod)}</td><td class="n">${fmt(A.dist)}</td><td class="n">${fmt(A.flour,1)}</td><td class="n">${fmt(A.perBag,1)}</td><td class="n">${fmt(A.avg,1)}</td><td class="n">${A.campCount}</td><td class="n">${fmt(A.labor)}</td><td class="n">${usd(A.laborPer)}</td></tr></tfoot></table></div></div>`;
+    // chart
+    if(dates.length){
+      const data=monthDates(m).filter(d=>pdays[d]||distTotal(d));const max=Math.max(10,...data.map(d=>Math.max(num((pdays[d]||{}).bundles),distTotal(d))));
+      const step=Math.pow(10,Math.floor(Math.log10(max)));const top=Math.ceil(max/step)*step;const W=Math.max(560,data.length*26+50),H=200,pl=40,pb=24,ph=H-pb-10;
+      const y=v=>10+ph-(v/top)*ph;let g='';for(let i=0;i<=4;i++){const v=top*i/4;g+=`<line class="g" x1="${pl}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-6}" y="${y(v)+3}" text-anchor="end">${fmt(v)}</text>`}
+      let b='';data.forEach((d,i)=>{const x=W-6-(i+1)*((W-pl-6)/data.length);const bw=((W-pl-6)/data.length);const p=num((pdays[d]||{}).bundles),q=distTotal(d);
+        b+=`<rect class="pr" x="${x+bw*0.14}" y="${y(p)}" width="${bw*0.34}" height="${Math.max(0,10+ph-y(p))}" rx="2"><title>${dmy(d)} إنتاج ${p}</title></rect><rect class="ds" x="${x+bw*0.52}" y="${y(q)}" width="${bw*0.34}" height="${Math.max(0,10+ph-y(q))}" rx="2"><title>${dmy(d)} توزيع ${q}</title></rect><text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${+d.slice(8)}</text>`});
+      html+=`<div class="card chart"><h2>الإنتاج والتوزيع اليومي <span class="legend"><span><i style="background:var(--accent)"></i>إنتاج</span><span><i style="background:var(--wheat)"></i>توزيع</span></span></h2><div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W,560)}px" role="img" aria-label="رسم الإنتاج والتوزيع اليومي">${g}${b}</svg></div></div>`;
+    } else html+=`<div class="card empty">لا توجد أيام إنتاج مسجلة في ${monthAr(m)}. سجّل أول يوم من صفحة «الإنتاج اليومي».</div>`;
+    const camps=Object.entries(st.camps).sort((a,b)=>b[1]-a[1]);
+    const pay=payroll(m);
+    html+=`<div class="grid2"><div class="card"><h2>توزيع الخبز على المخيمات <small>${monthAr(m)}</small></h2><div class="tbl"><table><thead><tr><th>المخيم / الجهة</th><th class="n">${monthAr(m)}</th><th>النسبة</th><th class="n">كل الشهور</th></tr></thead><tbody>${Object.entries(A.camps).sort((a,b)=>(st.camps[b[0]]||0)-(st.camps[a[0]]||0)||b[1]-a[1]).map(([c,t])=>{const q=st.camps[c]||0;return `<tr><td>${esc(c)}</td><td class="n">${fmt(q)}</td><td><div class="bar"><i style="width:${st.dist?q/st.dist*100:0}%"></i></div></td><td class="n">${fmt(t)}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">لا توزيع</td></tr>'}</tbody><tfoot><tr><td>الإجمالي</td><td class="n">${fmt(st.dist)}</td><td></td><td class="n">${fmt(A.dist)}</td></tr></tfoot></table></div></div>
+    <div class="card"><h2>أيام حضور العاملين <small>من ${pay.workDays} يوم عمل</small></h2><div class="tbl"><table><thead><tr><th>العامل</th><th class="n">حضور</th><th class="n">غياب</th><th class="n">إجازة</th><th>نسبة الحضور</th><th class="n">حضور كل الشهور</th></tr></thead><tbody>${pay.rows.map(r=>`<tr><td>${esc(r.w.name)}</td><td class="n">${r.pr}</td><td class="n">${r.ab}</td><td class="n">${r.lv}</td><td><div class="bar"><i style="width:${pay.workDays?Math.min(100,r.pr/pay.workDays*100):0}%"></i></div></td><td class="n">${A.att[r.w.id]||0}</td></tr>`).join('')}</tbody></table></div></div></div>
+    <div class="card"><h2>رصيد المواد الآن <small>${low.length?low.length+' صنف يحتاج متابعة':'كل الأصناف بحالة جيدة'}</small></h2><div class="tbl"><table><thead><tr><th>الصنف</th><th class="n">الرصيد</th><th>الوحدة</th><th class="n">يكفي (أيام عمل)</th><th>الحالة</th></tr></thead><tbody>${stockBalance().filter(x=>x.open||x.inn||x.cons||x.out).map(x=>`<tr><td>${esc(x.it.name)}</td><td class="n">${fmt(x.bal,2)}</td><td>${esc(x.it.unit)}</td><td class="n">${fmt(x.cover,1)}</td><td><span class="pill ${x.cls}">${x.st}</span></td></tr>`).join('')}</tbody></table></div></div>`;
+    return html;
+  }
+};
+
+/* ---- production ---- */
+VIEWS.prod={
+  shell(){return head('الإنتاج اليومي','سطر لكل يوم: حالة العمل، المواد المستهلكة وعدد الربطات المنتجة',monthPicker()+`<button class="btn" id="xprod">تصدير Excel</button>`)+`<div class="card"><h2 id="pf-title">تسجيل يوم إنتاج</h2><div id="pform"></div></div><div id="live"></div>`},
+  bind(){this.form();$('#xprod').onclick=()=>{S.from=monthFrom(S.month);S.to=monthTo(S.month);exportReport('prod')}},
+  form(){
+    const d=S.edit&&S.edit.t==='prod'?S.edit.d:today();const ex=allProd()[d];
+    const last=Object.entries(allProd()).sort().reverse().find(([k,p])=>p.status==='عمل');
+    const base=ex||{status:'عمل',reason:'',use:last?last[1].use:{},bundles:''};
+    $('#pf-title').textContent=ex?'تعديل يوم '+dmy(d):'تسجيل يوم إنتاج';
+    $('#pform').innerHTML=`<div class="form"><label class="f">التاريخ<input type="date" id="p-date" value="${d}"></label>
+    <label class="f">حالة العمل<select id="p-status"><option ${base.status==='عمل'?'selected':''}>عمل</option><option ${base.status==='توقف'?'selected':''}>توقف</option></select></label>
+    <label class="f">الإنتاج (ربطة)<input type="number" min="0" id="p-bundles" value="${esc(base.bundles)}"></label>
+    ${prodItems().map(it=>`<label class="f">${esc(it.name)} (${esc(it.unit)})<input type="number" step="any" min="0" data-use="${it.id}" value="${esc((base.use||{})[it.id]??'')}"></label>`).join('')}
+    <label class="f wide">سبب التوقف / ملاحظات<input type="text" id="p-reason" value="${esc(base.reason)}"></label></div>
+    <p class="note" id="p-hint"></p>
+    <div class="actions"><button class="btn pri" id="p-save">حفظ اليوم</button>${ex?'<button class="btn ghost" id="p-new">يوم جديد</button>':''}</div>`;
+    const hint=()=>{const dd=$('#p-date').value;$('#p-hint').textContent=dd?`${dayAr(dd)} · الموزع المسجل لهذا اليوم: ${fmt(distTotal(dd))} ربطة${allProd()[dd]&&!ex?' · هذا اليوم مسجل مسبقاً وسيتم تحديثه':''}`:''};hint();
+    $('#p-date').onchange=()=>{const dd=$('#p-date').value;if(allProd()[dd]){S.edit={t:'prod',d:dd};this.form()}else hint()};
+    $('#p-status').onchange=()=>{if($('#p-status').value==='توقف'){$$('[data-use]').forEach(i=>i.value='0');$('#p-bundles').value='0'}};
+    $('#p-new')&&($('#p-new').onclick=()=>{S.edit=null;this.form()});
+    $('#p-save').onclick=async()=>{
+      const dd=$('#p-date').value;if(!dd)return toast('اختر التاريخ');
+      const use={};$$('[data-use]').forEach(i=>use[i.dataset.use]=num(i.value));
+      const rec={status:$('#p-status').value,reason:$('#p-reason').value.trim(),use,bundles:num($('#p-bundles').value),...stamp()};
+      const m=dd.slice(0,7);const doc=clone(S.prod[m]);doc.days=doc.days||{};doc.days[dd]=rec;
+      if(await save('prod/'+m,doc)){toast('تم حفظ يوم '+dmy(dd));S.edit=null;S.month=m;renderView()}
+    };
+  },
+  live(){
+    const m=S.month,p=prodDays(m),ds=Object.keys(p).sort(),its=prodItems();const ad=attDays(m);
+    if(!ds.length)return `<div class="card empty">لا توجد أيام مسجلة في ${monthAr(m)}.</div>`;
+    const tot={};let tb=0,td=0;
+    const rows=ds.map(d=>{const r=p[d];const dt=distTotal(d);tb+=num(r.bundles);td+=dt;its.forEach(i=>tot[i.id]=(tot[i.id]||0)+num((r.use||{})[i.id]));
+      const present=Object.values((ad[d]||{}).m||{}).filter(x=>x==='ح').length;const fl=num((r.use||{})[its[0]&&its[0].id]);
+      return `<tr><td>${dmy(d)}</td><td>${dayAr(d)}</td><td><span class="pill ${r.status==='عمل'?'p-ok':'p-bad'}">${r.status}</span></td>${its.map(i=>`<td class="n">${fmt((r.use||{})[i.id],2)}</td>`).join('')}<td class="n"><b>${fmt(r.bundles)}</b></td><td class="n">${fl?fmt(r.bundles/fl,1):'–'}</td><td class="n">${fmt(dt)}</td><td class="n">${fmt(num(r.bundles)-dt)}</td><td class="n">${present||'–'}</td><td>${esc(r.reason)}</td><td><button class="btn sm" data-edit="${d}">تعديل</button> <button class="btn sm danger" data-arm data-del="${d}">حذف</button></td></tr>`}).join('');
+    return `<div class="card"><h2>سجل ${monthAr(m)} <small>${ds.length} يوم</small></h2><div class="tbl"><table><thead><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th>${its.map(i=>`<th class="n">${esc(i.name)}</th>`).join('')}<th class="n">الإنتاج</th><th class="n">ربطة/كيس</th><th class="n">الموزع</th><th class="n">الفرق</th><th class="n">الحاضرون</th><th>ملاحظات</th><th></th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="3">الإجمالي</td>${its.map(i=>`<td class="n">${fmt(tot[i.id],2)}</td>`).join('')}<td class="n">${fmt(tb)}</td><td></td><td class="n">${fmt(td)}</td><td class="n">${fmt(tb-td)}</td><td colspan="3"></td></tr></tfoot></table></div></div>`;
+  },
+  bindLive(){
+    $$('[data-edit]').forEach(b=>b.onclick=()=>{S.edit={t:'prod',d:b.dataset.edit};this.form();window.scrollTo({top:0,behavior:'smooth'})});
+    $$('[data-del]').forEach(b=>b.onclick=async()=>{const d=b.dataset.del,m=d.slice(0,7);const doc=clone(S.prod[m]);delete doc.days[d];if(await save('prod/'+m,doc))toast('تم حذف يوم '+dmy(d))});
+  },
+  busy:()=>false
+};
+
+/* ---- distribution ---- */
+VIEWS.dist={
+  shell(){return head('توزيع الخبز','ما استلمه كل مخيم أو جهة في كل يوم',monthPicker()+`<button class="btn" id="xdist">تصدير Excel</button>`)+`<div class="card"><h2 id="df-title">تسجيل توزيع يوم</h2><div id="dform"></div></div><div id="live"></div>`},
+  bind(){this.form();$('#xdist').onclick=()=>{S.from=monthFrom(S.month);S.to=monthTo(S.month);exportReport('dist')}},
+  form(date){
+    const d=date||(S.edit&&S.edit.t==='dist'?S.edit.d:today());const ex=allDist()[d];
+    const rows=ex?clone(ex.rows):[];
+    $('#df-title').textContent=ex?'تعديل توزيع '+dmy(d):'تسجيل توزيع يوم';
+    const campOpts=sel=>{const names=C().camps.map(c=>c.name);if(sel&&!names.includes(sel))names.push(sel);return `<option value=""></option>`+names.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')};
+    const rowHtml=r=>`<div class="distrow"><select data-k="camp" aria-label="المخيم">${campOpts(r.camp)}</select><input type="number" min="0" data-k="qty" value="${esc(r.qty)}" placeholder="ربطات" aria-label="عدد الربطات"><input class="opt" type="text" data-k="receiver" value="${esc(r.receiver)}" placeholder="اسم المستلم"><input class="opt" type="text" data-k="notes" value="${esc(r.notes)}" placeholder="ملاحظات"><button class="btn sm ghost" data-rm aria-label="حذف السطر">✕</button></div>`;
+    $('#dform').innerHTML=`<div class="form"><label class="f">التاريخ<input type="date" id="d-date" value="${d}"></label><div class="note" id="d-info" style="grid-column:span 2"></div></div>
+    <div class="distrows" id="d-rows" style="margin-top:10px">${(rows.length?rows:[{}]).map(rowHtml).join('')}</div>
+    <div class="actions"><button class="btn sm" id="d-add">+ سطر</button><button class="btn sm" id="d-plan">تعبئة من خطة التوزيع</button></div>
+    <div class="actions"><button class="btn pri" id="d-save">حفظ التوزيع</button><span class="note" id="d-sum"></span></div>`;
+    const sum=()=>{const t=$$('[data-k=qty]').reduce((a,i)=>a+num(i.value),0);const dd=$('#d-date').value;const p=allProd()[dd];$('#d-sum').textContent=`مجموع الموزع: ${fmt(t)} ربطة`+(p?` · إنتاج اليوم: ${fmt(p.bundles)} · الفرق: ${fmt(num(p.bundles)-t)}`:'');
+      $('#d-info').textContent=dd?dayAr(dd)+(inPlan(dd)?' · مخطط: '+fmt(plannedFor(dd).reduce((a,x)=>a+x.qty,0))+' ربطة':''):''};
+    const wire=()=>{$$('#d-rows [data-rm]').forEach(b=>b.onclick=()=>{b.parentElement.remove();sum()});$$('#d-rows input,#d-rows select').forEach(i=>i.oninput=sum)};wire();sum();
+    $('#d-add').onclick=()=>{$('#d-rows').insertAdjacentHTML('beforeend',rowHtml({}));wire()};
+    $('#d-plan').onclick=()=>{const pl=plannedFor($('#d-date').value);if(!pl.length)return toast('لا توجد جهات مخططة لهذا اليوم');const agg={};pl.forEach(x=>agg[x.camp]=(agg[x.camp]||0)+x.qty);$('#d-rows').innerHTML=Object.entries(agg).map(([c,q])=>rowHtml({camp:c,qty:q})).join('');wire();sum()};
+    $('#d-date').onchange=()=>{const dd=$('#d-date').value;if(allDist()[dd]){S.edit={t:'dist',d:dd};this.form()}else sum()};
+    $('#d-save').onclick=async()=>{
+      const dd=$('#d-date').value;if(!dd)return toast('اختر التاريخ');
+      const rs=$$('#d-rows .distrow').map(r=>({camp:$('[data-k=camp]',r).value,qty:num($('[data-k=qty]',r).value),receiver:$('[data-k=receiver]',r).value.trim(),notes:$('[data-k=notes]',r).value.trim()})).filter(r=>r.camp&&r.qty);
+      if(!rs.length)return toast('أضف مخيماً واحداً على الأقل مع عدد الربطات');
+      const m=dd.slice(0,7);const doc=clone(S.dist[m]);doc.days=doc.days||{};doc.days[dd]={rows:rs,...stamp()};
+      if(await save('dist/'+m,doc)){toast('تم حفظ توزيع '+dmy(dd));S.edit=null;S.month=m;renderView()}
+    };
+  },
+  live(){
+    const m=S.month,dd=distDays(m),ds=Object.keys(dd).sort();
+    if(!ds.length)return `<div class="card empty">لا يوجد توزيع مسجل في ${monthAr(m)}.</div>`;
+    const camps={};let tot=0;
+    const rows=ds.map(d=>{const rs=dd[d].rows||[];const t=rs.reduce((a,r)=>a+num(r.qty),0);tot+=t;rs.forEach(r=>{camps[r.camp]=camps[r.camp]||{q:0,n:0};camps[r.camp].q+=num(r.qty);camps[r.camp].n++});
+      return `<tr><td>${dmy(d)}</td><td>${dayAr(d)}</td><td style="white-space:normal">${rs.map(r=>`${esc(r.camp)} <b>${fmt(r.qty)}</b>`).join(' · ')}</td><td class="n"><b>${fmt(t)}</b></td><td><button class="btn sm" data-edit="${d}">تعديل</button> <button class="btn sm danger" data-arm data-del="${d}">حذف</button></td></tr>`}).join('');
+    const cs=Object.entries(camps).sort((a,b)=>b[1].q-a[1].q);
+    return `<div class="grid2"><div class="card" style="grid-column:1/-1"><h2>توزيع ${monthAr(m)} حسب اليوم</h2><div class="tbl"><table><thead><tr><th>التاريخ</th><th>اليوم</th><th>الجهات والكميات</th><th class="n">الإجمالي</th><th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="3">الإجمالي</td><td class="n">${fmt(tot)}</td><td></td></tr></tfoot></table></div></div>
+    <div class="card"><h2>حسب المخيم</h2><div class="tbl"><table><thead><tr><th>المخيم / الجهة</th><th class="n">الربطات</th><th class="n">مرات الاستلام</th><th>النسبة</th></tr></thead><tbody>${cs.map(([c,v])=>`<tr><td>${esc(c)}</td><td class="n">${fmt(v.q)}</td><td class="n">${v.n}</td><td><div class="bar"><i style="width:${v.q/tot*100}%"></i></div></td></tr>`).join('')}</tbody></table></div></div></div>`;
+  },
+  bindLive(){
+    $$('[data-edit]').forEach(b=>b.onclick=()=>{S.edit={t:'dist',d:b.dataset.edit};this.form();window.scrollTo({top:0,behavior:'smooth'})});
+    $$('[data-del]').forEach(b=>b.onclick=async()=>{const d=b.dataset.del,m=d.slice(0,7);const doc=clone(S.dist[m]);delete doc.days[d];if(await save('dist/'+m,doc))toast('تم حذف توزيع '+dmy(d))});
+  }
+};
+
+/* ---- attendance ---- */
+VIEWS.att={
+  date:null,dirty:false,
+  shell(){return head('الحضور والدوام','ح = حاضر · غ = غائب · إ = إجازة. اكتب وقت الحضور والانصراف للحاضرين.',monthPicker()+`<button class="btn pri" id="am-pdf">كشف الشهر PDF</button><button class="btn" id="am-xls">كشف الشهر Excel</button>`)+`<div class="card"><h2 id="af-title">حضور يوم</h2><div id="aform"></div></div><div id="live"></div>`},
+  bind(){this.date=this.date||today();this.form();$('#am-pdf').onclick=e=>makePdf('attm',e.currentTarget);$('#am-xls').onclick=()=>exportReport('attm')},
+  busy(){return false},
+  form(){
+    const d=this.date;const ex=attDays(d.slice(0,7))[d];const st=C().settings;
+    const marks=ex?clone(ex.m):{};const times=ex?clone(ex.t||{}):{};
+    $('#af-title').innerHTML=`حضور يوم ${dayAr(d)} ${dmy(d)} ${ex?'<span class="pill p-ok">مسجل</span>':'<span class="pill p-mut">غير مسجل</span>'}`;
+    const ws=workersActive().filter(w=>(!w.contractDate||w.contractDate<=d)&&(!w.contractEnd||w.contractEnd>=d)||marks[w.id]);
+    $('#aform').innerHTML=`<div class="form" style="margin-bottom:12px"><label class="f">التاريخ<input type="date" id="a-date" value="${d}"></label>
+    <label class="f">وقت الحضور الموحد<input type="time" id="a-ui" value="${esc(ex&&ex.ui||st.defaultIn||'05:00')}"></label><label class="f">وقت الانصراف الموحد<input type="time" id="a-uo" value="${esc(ex&&ex.uo||st.defaultOut||'12:00')}"></label>
+    <div class="tools"><button class="btn sm" id="a-all">الكل حاضر</button><button class="btn sm" id="a-apply">تطبيق الوقت الموحد</button></div></div>
+    <div class="attlist">${ws.map(w=>{const k=marks[w.id]||'';const t=times[w.id]||{};return `<div class="attrow" data-w="${w.id}"><div class="nm">${esc(w.name)}<small>${esc(w.job||'')}${w.job?' · ':''}الهوية ${esc(w.nid)}</small></div>
+      <div class="seg" role="group" aria-label="حالة ${esc(w.name)}">${['ح','غ','إ'].map(v=>`<button data-v="${v}" aria-pressed="${k===v}">${v}</button>`).join('')}</div>
+      <div class="times" data-off="${k==='ح'?0:1}"><input type="time" data-t="i" value="${esc(t.i||'')}" aria-label="وقت الحضور"><span class="note">إلى</span><input type="time" data-t="o" value="${esc(t.o||'')}" aria-label="وقت الانصراف"></div></div>`}).join('')||'<div class="empty">لا يوجد عاملون نشطون بعقود سارية في هذا التاريخ.</div>'}</div>
+    <label class="f" style="margin-top:10px">ملاحظات اليوم<input type="text" id="a-notes" value="${esc(ex&&ex.notes||'')}"></label>
+    <div class="actions"><button class="btn pri" id="a-save">حفظ الحضور</button><button class="btn ghost" id="a-prev">اليوم السابق</button><button class="btn ghost" id="a-next">اليوم التالي</button></div>`;
+    const setMark=(row,v)=>{$$('.seg button',row).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));const tm=$('.times',row);tm.dataset.off=v==='ح'?0:1;
+      if(v==='ح'){const [i,o]=$$('input',tm);if(!i.value)i.value=$('#a-ui').value;if(!o.value)o.value=$('#a-uo').value}};
+    $$('.attrow').forEach(row=>$$('.seg button',row).forEach(b=>b.onclick=()=>setMark(row,b.dataset.v)));
+    $('#a-all').onclick=()=>$$('.attrow').forEach(r=>setMark(r,'ح'));
+    $('#a-apply').onclick=()=>$$('.attrow').forEach(r=>{if($('.times',r).dataset.off==='0'){const[i,o]=$$('input',$('.times',r));i.value=$('#a-ui').value;o.value=$('#a-uo').value}});
+    const jump=k=>{const x=pd(this.date);x.setDate(x.getDate()+k);if(x.getDay()===5)x.setDate(x.getDate()+k);this.date=iso(x);S.month=this.date.slice(0,7);const mp=$('#mpick');if(mp&&[...mp.options].some(o=>o.value===S.month))mp.value=S.month;this.form();liveRender(true)};
+    $('#a-prev').onclick=()=>jump(-1);$('#a-next').onclick=()=>jump(1);
+    $('#a-date').onchange=()=>{if($('#a-date').value){this.date=$('#a-date').value;S.month=this.date.slice(0,7);this.form();liveRender(true)}};
+    $('#a-save').onclick=async()=>{
+      const m={},t={};$$('.attrow').forEach(r=>{const b=$('.seg button[aria-pressed="true"]',r);if(!b)return;m[r.dataset.w]=b.dataset.v;if(b.dataset.v==='ح'){const[i,o]=$$('.times input',r);t[r.dataset.w]={i:i.value,o:o.value}}});
+      if(!Object.keys(m).length)return toast('حدد حالة عامل واحد على الأقل');
+      const mo=d.slice(0,7);const doc=clone(S.att[mo]);doc.days=doc.days||{};doc.days[d]={m,t,ui:$('#a-ui').value,uo:$('#a-uo').value,notes:$('#a-notes').value.trim(),...stamp()};
+      if(await save('att/'+mo,doc)){toast('تم حفظ حضور '+dmy(d));this.form()}
+    };
+  },
+  live(){
+    const m=S.month,ad=attDays(m),dates=monthDates(m);const ws=workersAll().filter(w=>w.active!==false||Object.values(ad).some(v=>(v.m||{})[w.id]));
+    const wds=new Set(workDates(m));
+    const head1=dates.map(d=>`<th class="n" title="${dayAr(d)}" style="padding:4px 2px;text-align:center;${wd(d)===5?'opacity:.45':''}">${+d.slice(8)}</th>`).join('');
+    const body=ws.map(w=>{let c={ح:0,غ:0,إ:0};const cells=dates.map(d=>{const k=((ad[d]||{}).m||{})[w.id];if(k)c[k]++;const miss=!k&&wds.has(d);return `<td style="padding:3px 2px;text-align:center">${k?`<span class="mk mk-${k}">${k}</span>`:(miss?'<span class="mk" style="color:var(--bad)" title="يوم عمل غير مسجل">·</span>':'')}</td>`}).join('');
+      return `<tr><td style="position:sticky;right:0;background:var(--surface);z-index:1">${esc(w.name)}</td>${cells}<td class="n"><b>${c['ح']}</b></td><td class="n">${c['غ']}</td><td class="n">${c['إ']}</td></tr>`}).join('');
+    return `<div class="card"><h2>سجل حضور ${monthAr(m)} <small>اضغط على يوم لفتحه للتعديل</small></h2><div class="tbl"><table><thead><tr><th>العامل</th>${head1}<th class="n">ح</th><th class="n">غ</th><th class="n">إ</th></tr></thead><tbody>${body}</tbody></table></div><p class="note">النقطة الحمراء = يوم عمل للمخبز لم يُسجل فيه حضور هذا العامل.</p></div>`;
+  },
+  bindLive(){$$('#live thead th[title]').forEach((th,i)=>{th.style.cursor='pointer';th.onclick=()=>{this.date=monthDates(S.month)[i];this.form();window.scrollTo({top:0,behavior:'smooth'})}})}
+};
+
+/* ---- stock ---- */
+const MOVE_TYPES=['وارد','صرف','تالف','تسوية جرد','رصيد افتتاحي'];
+VIEWS.stock={
+  shell(){return head('التوريدات والمخزن','الوارد للمخبز والصرف والتالف، والرصيد المحسوب بعد الاستهلاك في الإنتاج',monthPicker()+`<button class="btn" id="xstock">تصدير Excel</button>`)+`<div class="card"><h2>بحث عن صنف وحركاته بالتاريخ <span class="tools"><button class="btn sm pri" id="lg-pdf">كرت الصنف PDF</button><button class="btn sm" id="lg-xls">Excel</button></span></h2><div class="form" id="lg-opts"></div><div id="lg-out" style="margin-top:12px"></div></div><div class="card" id="ni-card" hidden><h2>إضافة صنف جديد للمخزن</h2><div id="niform"></div></div><div class="card"><h2>إضافة حركة مخزن <button class="btn sm" id="ni-open">+ صنف جديد</button></h2><div id="sform"></div></div><div id="live"></div>`},
+  bind(){this.form();this.niForm();$('#ni-open').onclick=()=>{const c=$('#ni-card');c.hidden=!c.hidden;if(!c.hidden){c.scrollIntoView({behavior:'smooth',block:'center'});$('#ni-name').focus()}};$('#xstock').onclick=()=>{S.rpt='stock';exportReport('stock')};this.lgOpts();
+    $('#lg-pdf').onclick=e=>makePdf('ledger',e.currentTarget);$('#lg-xls').onclick=()=>exportReport('ledger')},
+  lgOpts(){const[f,t]=rng();$('#lg-opts').innerHTML=itemPicker('lg')+`<label class="f">من تاريخ<input type="date" id="lg-f" value="${f}"></label><label class="f">إلى تاريخ<input type="date" id="lg-t" value="${t}"></label><div class="tools"><button class="btn sm" id="lg-all">من بداية السجلات</button></div>`;
+    bindItemPicker('lg',()=>this.lgDraw());$('#lg-f').onchange=e=>{S.from=e.target.value;this.lgDraw()};$('#lg-t').onchange=e=>{S.to=e.target.value;this.lgDraw()};
+    $('#lg-all').onclick=()=>{S.from=firstDate();S.to=today();this.lgOpts()};this.lgDraw()},
+  lgDraw(){const el=$('#lg-out');if(!el)return;const[f,t]=rng();const it=item(S.ledgerItem);const L=ledger(it.id,f,t);
+    el.innerHTML=`<div class="kpis" style="margin-bottom:10px"><div class="kpi"><span>رصيد أول الفترة</span><b>${fmt(L.open,2)}</b></div><div class="kpi hl"><span>الوارد</span><b>${fmt(L.tot.inn,2)}</b></div><div class="kpi wh"><span>الصرف والتالف</span><b>${fmt(L.tot.out,2)}</b></div><div class="kpi"><span>المستهلك في الإنتاج</span><b>${fmt(L.tot.cons,2)}</b></div>${L.tot.adj?`<div class="kpi"><span>التسويات</span><b>${fmt(L.tot.adj,2)}</b></div>`:''}<div class="kpi"><span>رصيد آخر الفترة (${esc(it.unit)})</span><b style="color:${L.close<0?'var(--bad)':'inherit'}">${fmt(L.close,2)}</b></div></div>${ledgerTable(L,false)}`},
+  niForm(){
+    const units=[...new Set(C().items.map(i=>i.unit).filter(Boolean))];
+    $('#niform').innerHTML=`<div class="form"><label class="f">اسم الصنف<input type="text" id="ni-name" placeholder="مثال: سمسم"></label>
+    <label class="f">الوحدة<input type="text" id="ni-unit" list="ni-units" placeholder="كيس، كغ، لتر…"><datalist id="ni-units">${units.map(u=>`<option value="${esc(u)}"></option>`).join('')}</datalist></label>
+    <label class="f">الحد الأدنى للتنبيه<input type="number" step="any" min="0" id="ni-min" placeholder="اختياري"></label>
+    <label class="f">الاسم بالإنجليزية<input type="text" id="ni-en" placeholder="اختياري" dir="ltr"></label>
+    <label class="f">الرصيد الافتتاحي<input type="number" step="any" min="0" id="ni-open-q" placeholder="اختياري"></label>
+    <label class="f">تاريخ الرصيد الافتتاحي<input type="date" id="ni-open-d" value="${today()}"></label></div>
+    <p class="note">يظهر الصنف فوراً في قائمة الحركات وفي جدول الرصيد والتقارير. يمكنك تعديله أو حذفه لاحقاً من «القوائم والإعدادات».</p>
+    <div class="actions"><button class="btn pri" id="ni-save">حفظ الصنف</button><button class="btn ghost" id="ni-cancel">إلغاء</button></div>`;
+    $('#ni-cancel').onclick=()=>{$('#ni-card').hidden=true;this.niForm()};
+    $('#ni-save').onclick=async()=>{
+      const name=$('#ni-name').value.trim(),unit=$('#ni-unit').value.trim();
+      if(!name)return toast('اكتب اسم الصنف');if(!unit)return toast('اكتب الوحدة');
+      if(C().items.some(i=>i.name.trim()===name))return toast('هذا الصنف موجود مسبقاً');
+      const it={id:'i'+uid8(),name,unit};const mn=$('#ni-min').value,en=$('#ni-en').value.trim();if(mn!=='')it.min=num(mn);if(en)it.nameEn=en;
+      const c=clone(S.cfg);c.items=c.items||[];c.items.push(it);
+      if(!await save('cfg/main',c))return;S.cfg=c;
+      const q=num($('#ni-open-q').value),d=$('#ni-open-d').value||today();
+      if(q){const m=d.slice(0,7);const doc=clone(S.stock[m]);doc.moves=doc.moves||[];doc.moves.push({id:'m'+uid8(),date:d,type:'رصيد افتتاحي',item:it.id,qty:q,source:'',ref:'',notes:'',...stamp()});await save('stock/'+m,doc)}
+      toast('تمت إضافة الصنف: '+name);$('#ni-card').hidden=true;this.niForm();this.form();$('#s-item').value=it.id;$('#s-item').onchange();liveRender(true)};
+  },
+  form(){
+    $('#sform').innerHTML=`<div class="form"><label class="f">التاريخ<input type="date" id="s-date" value="${today()}"></label>
+    <label class="f">نوع الحركة<select id="s-type">${MOVE_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label>
+    <label class="f">الصنف<select id="s-item">${C().items.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select></label>
+    <label class="f">الكمية <span id="s-unit"></span><input type="number" step="any" id="s-qty"></label>
+    <label class="f">الجهة (المورد / المستلم)<input type="text" id="s-src" placeholder="مثال: مخزن غزة"></label>
+    <label class="f">رقم السند / الفاتورة<input type="text" id="s-ref"></label>
+    <label class="f wide">ملاحظات<input type="text" id="s-notes"></label></div>
+    <p class="note">في «تسوية جرد» اكتب الفرق بإشارة: موجب للزيادة وسالب للنقص.</p>
+    <div class="actions"><button class="btn pri" id="s-save">إضافة الحركة</button></div>`;
+    const u=()=>$('#s-unit').textContent='('+item($('#s-item').value).unit+')';u();$('#s-item').onchange=u;
+    $('#s-save').onclick=async()=>{const d=$('#s-date').value,q=num($('#s-qty').value);if(!d||!q)return toast('أدخل التاريخ والكمية');
+      const m=d.slice(0,7);const doc=clone(S.stock[m]);doc.moves=doc.moves||[];doc.moves.push({id:'m'+uid8(),date:d,type:$('#s-type').value,item:$('#s-item').value,qty:q,source:$('#s-src').value.trim(),ref:$('#s-ref').value.trim(),notes:$('#s-notes').value.trim(),...stamp()});
+      if(await save('stock/'+m,doc)){toast('تمت إضافة الحركة');$('#s-qty').value='';$('#s-ref').value='';$('#s-notes').value='';S.month=m;liveRender(true)}};
+  },
+  live(){
+    const bal=stockBalance();const mv=(S.stock[S.month]&&S.stock[S.month].moves||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
+    return `<div class="card"><h2>رصيد مخزن المخبز الآن</h2><div class="tbl"><table><thead><tr><th>الصنف</th><th>الوحدة</th><th class="n">افتتاحي</th><th class="n">الوارد</th><th class="n">صرف وتالف</th><th class="n">تسويات</th><th class="n">المستهلك في الإنتاج</th><th class="n">الرصيد الحالي</th><th class="n">استهلاك/يوم</th><th class="n">يكفي (أيام)</th><th class="n">الحد الأدنى</th><th>الحالة</th></tr></thead>
+    <tbody>${bal.map(x=>`<tr><td>${esc(x.it.name)}</td><td>${esc(x.it.unit)}</td><td class="n">${fmt(x.open,2)}</td><td class="n">${fmt(x.inn,2)}</td><td class="n">${fmt(x.out,2)}</td><td class="n">${fmt(x.adj,2)}</td><td class="n">${fmt(x.cons,2)}</td><td class="n"><b>${fmt(x.bal,2)}</b></td><td class="n">${fmt(x.avg,2)}</td><td class="n">${fmt(x.cover,1)}</td><td class="n">${fmt(x.it.min)}</td><td><span class="pill ${x.cls}">${x.st}</span></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>حركات ${monthAr(S.month)} <small>${mv.length} حركة</small></h2>${mv.length?`<div class="tbl"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>الصنف</th><th class="n">الكمية</th><th>الجهة</th><th>السند</th><th>ملاحظات</th><th></th></tr></thead><tbody>
+    ${mv.map(x=>`<tr><td>${dmy(x.date)}</td><td><span class="pill ${x.type==='وارد'||x.type==='رصيد افتتاحي'?'p-ok':x.type==='تسوية جرد'?'p-mut':'p-warn'}">${x.type}</span></td><td>${esc(item(x.item).name)}</td><td class="n">${fmt(x.qty,2)} ${esc(item(x.item).unit)}</td><td>${esc(x.source)}</td><td>${esc(x.ref)}</td><td>${esc(x.notes)}</td><td><button class="btn sm danger" data-arm data-del="${x.id}">حذف</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات في هذا الشهر.</div>'}</div>`;
+  },
+  bindLive(){this.lgDraw();$$('[data-del]').forEach(b=>b.onclick=async()=>{const m=S.month;const doc=clone(S.stock[m]);doc.moves=(doc.moves||[]).filter(x=>x.id!==b.dataset.del);if(await save('stock/'+m,doc))toast('تم حذف الحركة')})}
+};
+
+/* ---- plan ---- */
+VIEWS.plan={
+  shell(){const p=C().plan;return head('خطة توزيع الخبز','المجموعة أ: السبت والإثنين والأربعاء · المجموعة ب: الأحد والثلاثاء والخميس · يومي: كل أيام العمل عدا الجمعة','<button class="btn" id="xplan">تصدير Excel</button>')+
+    `<div class="card"><h2>بيانات الخطة</h2><div class="form"><label class="f">تاريخ بدء الخطة<input type="date" id="pl-start" value="${esc(p.start)}"></label><label class="f">تاريخ الانتهاء (اختياري)<input type="date" id="pl-end" value="${esc(p.end)}"></label><label class="f">عدد الأرغفة في الربطة<input type="number" id="pl-loaves" value="${esc(p.loaves)}"></label></div>
+    <div id="pl-rows" style="margin-top:12px"></div><div class="actions"><button class="btn sm" id="pl-add">+ جهة</button><button class="btn pri" id="pl-save">حفظ الخطة</button></div></div><div id="live"></div>`},
+  bind(){
+    const rows=clone(C().plan.rows||[]);
+    const draw=()=>{$('#pl-rows').innerHTML=`<div class="tbl"><table><thead><tr><th>المخيم / الجهة</th><th>المجموعة</th><th>النوع</th><th class="n">عدد الأسر</th><th class="n">عدد الأفراد</th><th class="n">ربطات لكل أسرة</th><th class="n">ربطات اليوم</th><th>ملاحظات</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-i="${i}"><td><select data-k="camp">${['',...C().camps.map(c=>c.name)].map(n=>`<option ${n===r.camp?'selected':''}>${esc(n)}</option>`).join('')}</select></td>
+      <td><select data-k="group">${['أ','ب','يومي'].map(g=>`<option ${g===r.group?'selected':''}>${g}</option>`).join('')}</select></td><td><input type="text" data-k="type" value="${esc(r.type)}"></td><td><input type="number" data-k="families" value="${esc(r.families)}" style="width:80px"></td><td><input type="number" data-k="persons" value="${esc(r.persons)}" style="width:80px"></td><td><input type="number" step="any" data-k="perFamily" value="${esc(r.perFamily)}" style="width:70px"></td><td class="n"><b>${planRowQty(r)}</b></td><td><input type="text" data-k="notes" value="${esc(r.notes)}"></td><td><button class="btn sm ghost" data-rm="${i}" aria-label="حذف">✕</button></td></tr>`).join('')}</tbody></table></div>`;
+      $$('#pl-rows [data-k]').forEach(inp=>inp.onchange=()=>{const i=+inp.closest('tr').dataset.i;rows[i][inp.dataset.k]=inp.type==='number'?num(inp.value):inp.value;draw()});
+      $$('#pl-rows [data-rm]').forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.rm,1);draw()})};
+    draw();$('#pl-add').onclick=()=>{rows.push({camp:'',group:'أ',type:'أساسي',families:0,persons:0,perFamily:1,notes:''});draw()};
+    $('#pl-save').onclick=async()=>{const c=clone(S.cfg);c.plan={start:$('#pl-start').value,end:$('#pl-end').value,loaves:num($('#pl-loaves').value),rows:rows.filter(r=>r.camp)};if(await save('cfg/main',c))toast('تم حفظ الخطة')};
+    $('#xplan').onclick=()=>exportReport('plan');
+  },
+  busy:()=>true,
+  live(){
+    const p=C().plan;const from=this.from||p.start||'';const last=Object.keys(allProd()).sort().pop()||today();const to=this.to||p.end||last;
+    const ga=(p.rows||[]).filter(r=>r.group==='أ'||r.group==='يومي').reduce((a,r)=>a+planRowQty(r),0),gb=(p.rows||[]).filter(r=>r.group==='ب'||r.group==='يومي').reduce((a,r)=>a+planRowQty(r),0);
+    const r=planVsActual(from,to);
+    return `<div class="kpis"><div class="kpi"><span>إجمالي يوم المجموعة أ</span><b>${fmt(ga)}</b></div><div class="kpi"><span>إجمالي يوم المجموعة ب</span><b>${fmt(gb)}</b></div><div class="kpi"><span>الأسر في الخطة</span><b>${fmt((p.rows||[]).filter(r=>r.group!=='يومي').reduce((a,r)=>a+num(r.families),0))}</b></div><div class="kpi"><span>الأفراد</span><b>${fmt((p.rows||[]).reduce((a,r)=>a+num(r.persons),0))}</b></div></div>
+    <div class="card"><h2>متابعة التنفيذ: المخطط مقابل الفعلي</h2><div class="form" style="margin-bottom:12px"><label class="f">من تاريخ<input type="date" id="pv-from" value="${esc(from)}"></label><label class="f">إلى تاريخ<input type="date" id="pv-to" value="${esc(to)}"></label></div>${planTable(r)}</div>`;
+  },
+  bindLive(){$('#pv-from').onchange=e=>{this.from=e.target.value;liveRender(true)};$('#pv-to').onchange=e=>{this.to=e.target.value;liveRender(true)}}
+};
+function planVsActual(from,to){
+  const P=allProd(),D=allDist();const rows={};
+  (C().plan.rows||[]).forEach(r=>{if(!r.camp)return;rows[r.camp]=rows[r.camp]||{camp:r.camp,families:0,days:0,planned:0,actual:0,times:0};rows[r.camp].families+=num(r.families)});
+  let other=0,planDays=0,workDays=0,prod=0,plannedTotal=0;
+  Object.keys(P).sort().forEach(d=>{if(d<from||d>to||P[d].status!=='عمل')return;workDays++;prod+=num(P[d].bundles);const pl=plannedFor(d);if(pl.length)planDays++;
+    const seen=new Set();pl.forEach(x=>{rows[x.camp].planned+=x.qty;plannedTotal+=x.qty;if(!seen.has(x.camp)){rows[x.camp].days++;seen.add(x.camp)}})});
+  Object.keys(D).forEach(d=>{if(d<from||d>to)return;(D[d].rows||[]).forEach(x=>{if(rows[x.camp]){rows[x.camp].actual+=num(x.qty);rows[x.camp].times++}else other+=num(x.qty)})});
+  return {rows:Object.values(rows),other,planDays,workDays,prod,plannedTotal};
+}
+function planTable(r,paper){
+  const tp=r.rows.reduce((a,x)=>a+x.planned,0),ta=r.rows.reduce((a,x)=>a+x.actual,0);
+  const st=x=>{if(!x.planned)return ['–','p-mut'];const p=x.actual/x.planned;return p>=0.95?[VX('منجز'),'p-ok']:p>=0.75?[VX('أقل من المخطط'),'p-warn']:[VX('متأخر'),'p-bad']};
+  return `<div class="${paper?'':'tbl'}"><table><thead><tr><th>${T('المخيم / الجهة','Camp / Site')}</th><th class="n">${T('عدد الأسر','Families')}</th><th class="n">${T('أيام التوزيع المخططة','Planned distribution days')}</th><th class="n">${T('الربطات المخططة','Planned bundles')}</th><th class="n">${T('الموزعة فعلياً','Actually distributed')}</th><th class="n">${T('الفرق','Variance')}</th><th class="n">${T('نسبة الإنجاز','Achievement rate')}</th><th class="n">${T('مرات الاستلام','Times received')}</th><th>${T('الحالة','Status')}</th></tr></thead><tbody>
+  ${r.rows.map(x=>{const s=st(x);return `<tr><td>${esc(campN(x.camp))}</td><td class="n">${fmt(x.families)}</td><td class="n">${x.days}</td><td class="n">${fmt(x.planned)}</td><td class="n">${fmt(x.actual)}</td><td class="n">${fmt(x.actual-x.planned)}</td><td class="n">${x.planned?fmt(x.actual/x.planned*100)+'%':'–'}</td><td class="n">${x.times}</td><td>${paper?s[0]:`<span class="pill ${s[1]}">${s[0]}</span>`}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td>${T('إجمالي جهات الخطة','Total for plan sites')}</td><td></td><td></td><td class="n">${fmt(tp)}</td><td class="n">${fmt(ta)}</td><td class="n">${fmt(ta-tp)}</td><td class="n">${tp?fmt(ta/tp*100)+'%':'–'}</td><td colspan="2"></td></tr>
+  <tr><td>${T('توزيع لجهات خارج الخطة','Distribution to sites outside the plan')}</td><td colspan="3"></td><td class="n">${fmt(r.other)}</td><td colspan="4"></td></tr>
+  <tr><td>${T('أيام الخطة / أيام العمل','Plan days / working days')}</td><td colspan="3"></td><td class="n">${r.planDays} / ${r.workDays}</td><td colspan="4"></td></tr>
+  <tr><td>${T('الإنتاج الفعلي مقابل المخطط','Actual production vs. planned')}</td><td colspan="2"></td><td class="n">${fmt(r.plannedTotal)}</td><td class="n">${fmt(r.prod)}</td><td colspan="4"></td></tr></tfoot></table></div>`;
+}
+
+/* ---- payroll ---- */
+VIEWS.pay={
+  shell(){return head('الرواتب والمستحقات','الأيام المدفوعة = أيام الحضور'+(C().settings.paidLeave?' + أيام الإجازة':'')+'، ثم تضاف المكافآت وتطرح الخصومات والسلف',monthPicker()+`<button class="btn" id="xpay">تصدير Excel</button><button class="btn" id="ppay">كشف المستحقات PDF</button>`)+`<div id="live"></div>
+    <div class="card"><h2>إضافة مكافأة أو خصم أو سلفة <small id="adj-m"></small></h2><div class="form"><label class="f">العامل<select id="j-w">${workersAll().map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></label>
+    <label class="f">النوع<select id="j-t"><option>مكافأة</option><option>خصم</option><option>سلفة</option></select></label><label class="f">المبلغ ($)<input type="number" step="any" id="j-a"></label><label class="f">ملاحظات<input type="text" id="j-n"></label></div><div class="actions"><button class="btn pri" id="j-save">إضافة</button></div></div>`},
+  bind(){
+    $('#adj-m').textContent=monthAr(S.month);$('#xpay').onclick=()=>exportReport('payment');$('#ppay').onclick=()=>{S.rpt='payment';go('reports')};
+    $('#j-save').onclick=async()=>{const a=num($('#j-a').value);if(!a)return toast('أدخل المبلغ');const m=S.month;const doc=clone(S.adj[m]);doc.items=doc.items||[];doc.items.push({id:'a'+uid8(),wid:$('#j-w').value,type:$('#j-t').value,amount:a,notes:$('#j-n').value.trim(),...stamp()});
+      if(await save('adj/'+m,doc)){toast('تمت الإضافة');$('#j-a').value='';$('#j-n').value=''}};
+  },
+  live(){
+    const p=payroll(S.month);const adj=adjOf(S.month);
+    const t=k=>p.rows.reduce((a,r)=>a+r[k],0);
+    return `<div class="card"><h2>كشف مستحقات ${monthAr(S.month)} <small>أيام عمل المخبز: ${p.workDays}</small></h2><div class="tbl"><table><thead><tr><th>#</th><th>اسم العامل</th><th>رقم الهوية</th><th class="n">الأجر اليومي</th><th class="n">حضور</th><th class="n">غياب</th><th class="n">إجازة</th><th class="n">غير مسجل</th><th class="n">الأيام المدفوعة</th><th class="n">المستحق الأساسي</th><th class="n">مكافآت</th><th class="n">خصومات وسلف</th><th class="n">صافي المستحق ($)</th></tr></thead><tbody>
+    ${p.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.w.name)}</td><td>${esc(r.w.nid)}</td><td class="n">${fmt2(r.w.wage)}</td><td class="n">${r.pr}</td><td class="n">${r.ab}</td><td class="n">${r.lv}</td><td class="n">${r.unrec?`<span class="pill p-warn">${r.unrec}</span>`:0}</td><td class="n">${r.paid}</td><td class="n">${fmt2(r.basic)}</td><td class="n">${fmt2(r.bonus)}</td><td class="n">${fmt2(r.ded)}</td><td class="n"><b>${fmt2(r.net)}</b></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="4">الإجمالي</td><td class="n">${t('pr')}</td><td class="n">${t('ab')}</td><td class="n">${t('lv')}</td><td class="n">${t('unrec')}</td><td class="n">${t('paid')}</td><td class="n">${fmt2(t('basic'))}</td><td class="n">${fmt2(t('bonus'))}</td><td class="n">${fmt2(t('ded'))}</td><td class="n">${fmt2(p.total)}</td></tr></tfoot></table></div>
+    ${p.rows.some(r=>r.unrec)?'<p class="note">«غير مسجل» = أيام عمل للمخبز لم يُسجل فيها حضور أو غياب أو إجازة للعامل. راجعها مع مسئولة العاملات قبل اعتماد الكشف.</p>':''}</div>
+    <div class="card"><h2>المكافآت والخصومات في ${monthAr(S.month)}</h2>${adj.length?`<div class="tbl"><table><thead><tr><th>العامل</th><th>النوع</th><th class="n">المبلغ ($)</th><th>ملاحظات</th><th></th></tr></thead><tbody>${adj.map(a=>`<tr><td>${esc((workersAll().find(w=>w.id===a.wid)||{}).name||'')}</td><td><span class="pill ${a.type==='مكافأة'?'p-ok':'p-warn'}">${a.type}</span></td><td class="n">${fmt2(a.amount)}</td><td>${esc(a.notes)}</td><td><button class="btn sm danger" data-arm data-del="${a.id}">حذف</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مكافآت أو خصومات في هذا الشهر.</div>'}</div>`;
+  },
+  bindLive(){$$('[data-del]').forEach(b=>b.onclick=async()=>{const m=S.month;const doc=clone(S.adj[m]);doc.items=(doc.items||[]).filter(x=>x.id!==b.dataset.del);if(await save('adj/'+m,doc))toast('تم الحذف')})}
+};
+
+/* ---- reports ---- */
+function firstDate(){const ds=[...Object.keys(allProd()),...allMoves().map(x=>x.date)].sort();return ds[0]||today()}
+function itemPicker(pfx){if(!S.ledgerItem)S.ledgerItem=(C().settings.prodItems||[])[0]||(C().items[0]||{}).id;const it=item(S.ledgerItem);
+  return `<label class="f">ابحث عن صنف<input type="text" id="${pfx}-q" list="${pfx}-list" value="${esc(it.name)}" placeholder="اكتب اسم الصنف" autocomplete="off"><datalist id="${pfx}-list">${C().items.map(i=>`<option value="${esc(i.name)}"></option>`).join('')}</datalist></label>`}
+function bindItemPicker(pfx,cb){const q=$('#'+pfx+'-q');const pick=()=>{const v=q.value.trim();if(!v)return;const its=C().items;const it=its.find(i=>i.name===v)||its.find(i=>i.name.includes(v))||its.find(i=>(i.stockName||'').includes(v));if(it&&it.id!==S.ledgerItem){S.ledgerItem=it.id;q.value=it.name;cb()}else if(!it)toast('لا يوجد صنف بهذا الاسم')};q.onchange=pick;q.onkeydown=e=>{if(e.key==='Enter')pick()};q.onfocus=()=>q.select()}
+const REPORTS=[
+  {id:'donor',en:'Monthly Donor Report',t:'التقرير الشهري للمانح',land:true},
+  {id:'payment',en:'Attendance & Payment Table',t:'كشف الحضور والمستحقات (HR)',land:true},
+  {id:'attm',en:'Monthly Attendance Sheet',t:'كشف الحضور والغياب الشهري',land:true},
+  {id:'sheets',en:'Daily Attendance Sheets',t:'كشوف الحضور اليومية لكل عامل'},
+  {id:'sheetsig',en:'Daily Attendance Sheets with Signatures',t:'كشوف الحضور اليومية مع خانات التوقيع'},
+  {id:'prod',en:'Production Log',t:'سجل الإنتاج',land:true,range:true},
+  {id:'dist',en:'Distribution Log',t:'سجل التوزيع',range:true},
+  {id:'stock',en:'Store Balances & Transactions',t:'المخزن: الأرصدة والحركات',land:true,range:true},
+  {id:'ledger',en:'Item Stock Card',t:'كرت صنف (حركات صنف بالتاريخ)',land:true,range:true,item:true},
+  {id:'plan',en:'Distribution Plan Monitoring',t:'متابعة خطة التوزيع',land:true},
+  {id:'rcvw',en:'Bread Receipt - Bakery Workers',t:'كشف استلام العاملات (كل أسبوعين)',file:'كشف استلام ربطات الخبز - عاملات المخبز',land:true,rcv:true},
+  {id:'rcvo',en:'Bread Receipt - Outside Camps',t:'كشف استلام خارج المخيمات',file:'كشف استلام ربطات الخبز - أسر من خارج المخيمات',land:true,rcv:true},
+];
+function reportView(allowed){return {
+  shell(){const list=REPORTS.filter(r=>allowed.includes(r.id));if(!allowed.includes(S.rpt))S.rpt=list[0].id;
+    return head(S.role==='admin'?'التقارير والطباعة':'كشوف الحضور','اختر التقرير والشهر أو الفترة، ثم حمّله PDF للطباعة أو صدّره إلى Excel',monthPicker()+`<button class="btn pri" id="r-pdf">تحميل PDF</button><button class="btn" id="r-xls">تصدير Excel</button>`)+
+    `<div class="rtabs" role="group" aria-label="التقارير">${list.map(r=>`<button data-r="${r.id}" aria-pressed="${r.id===S.rpt}">${r.t}</button>`).join('')}</div><div class="tools" style="margin-top:10px"><span class="note" style="margin:0">لغة التقرير</span><div class="seg" id="r-lang" role="group" aria-label="لغة التقرير"><button data-lg="ar">العربية</button><button data-lg="en">English</button></div></div><div id="r-opts"></div><div id="r-sigs"></div>${S.role==='admin'?`<div class="tools"><button class="btn sm" id="r-all">نسخة احتياطية كاملة Excel</button><span class="note">كل البيانات المسجلة في ملف واحد</span></div>`:''}<div id="live"></div>`},
+  opts(){const r=REPORTS.find(x=>x.id===S.rpt);const el=$('#r-opts');if(!el)return;if(r.rcv){el.innerHTML=rcvOpts(r.id);bindRcvOpts(()=>{this.opts();liveRender(true)});return}if(!r.range){el.innerHTML='';return}const[f,t]=rng();
+    el.innerHTML=`<div class="card"><div class="form">${r.item?itemPicker('rl'):''}<label class="f">من تاريخ<input type="date" id="rf" value="${f}"></label><label class="f">إلى تاريخ<input type="date" id="rt" value="${t}"></label><div class="tools"><button class="btn sm" id="r-m">كامل ${esc(monthAr(S.month))}</button><button class="btn sm" id="r-y">من بداية السجلات</button></div></div></div>`;
+    $('#rf').onchange=e=>{S.from=e.target.value;liveRender(true)};$('#rt').onchange=e=>{S.to=e.target.value;liveRender(true)};
+    $('#r-m').onclick=()=>{S.from=monthFrom(S.month);S.to=monthTo(S.month);this.opts();liveRender(true)};
+    $('#r-y').onclick=()=>{S.from=firstDate();S.to=today();this.opts();liveRender(true)};
+    if(r.item)bindItemPicker('rl',()=>liveRender(true));},
+  sigPanel(){const el=$('#r-sigs');if(!el)return;const id=S.rpt;S.sigTmp=S.sigTmp||{};const rows=clone(sigsFor(id));const R=signerRoster();const edited=!!S.sigTmp[id];
+    const isDef=!!((C().settings.sigsByReport||{})[id])||!!RCV_SIGS[id];
+    el.innerHTML=`<div class="card"><h2>الموقّعون على هذا التقرير <small>${edited?'<span class="pill p-warn">معدّل لهذه الطباعة</span>':isDef?'خاص بهذا التقرير':'الموقّعون العامّون'}</small></h2>
+    <datalist id="sg-titles">${[...new Set(R.map(x=>x.title).filter(Boolean))].map(t=>`<option value="${esc(t)}"></option>`).join('')}</datalist><datalist id="sg-names">${[...new Set(R.map(x=>x.name).filter(Boolean))].map(t=>`<option value="${esc(t)}"></option>`).join('')}</datalist>
+    <div class="form" id="sg-rows">${rows.map((r,i)=>`<label class="f">المسمى الوظيفي ${i+1}<input type="text" list="sg-titles" data-sg="${i}" data-f="title" value="${esc(r.title)}"></label><label class="f">الاسم ${i+1}<span style="display:flex;gap:4px"><input type="text" list="sg-names" data-sg="${i}" data-f="name" value="${esc(r.name)}"><button class="btn sm ghost" data-sgrm="${i}" aria-label="حذف الموقّع">✕</button></span></label>`).join('')}</div>
+    <div class="actions">${rows.length<4?'<button class="btn sm" id="sg-add">+ موقّع</button>':''}${S.role==='admin'?`<button class="btn sm pri" id="sg-save" ${edited?'':'disabled'}>حفظ كافتراضي لهذا التقرير</button>`:''}${edited?'<button class="btn sm ghost" id="sg-reset">إلغاء التعديل</button>':''}${S.role==='admin'&&isDef&&!edited?'<button class="btn sm ghost" id="sg-gen">استخدام الموقّعين العامّين</button>':''}</div>
+    <p class="note">اختيار الاسم من القائمة يملأ المسمى تلقائياً. التعديل يظهر في التقرير فوراً، ويبقى لهذه الجلسة فقط إلا إذا حفظته.</p></div>`;
+    const commit=(redraw)=>{S.sigTmp[id]=rows;liveRender(true);if(redraw)this.sigPanel();else{const b=$('#sg-save');if(b)b.disabled=false}};
+    let tm;$$('[data-sg]',el).forEach(inp=>inp.oninput=()=>{rows[+inp.dataset.sg][inp.dataset.f]=inp.value;
+      if(inp.dataset.f==='name'){const hit=R.find(x=>x.name===inp.value);const ti=$(`[data-sg="${inp.dataset.sg}"][data-f="title"]`,el);if(hit&&hit.title&&ti&&!ti.value){ti.value=hit.title;rows[+inp.dataset.sg].title=hit.title}}
+      clearTimeout(tm);tm=setTimeout(()=>commit(false),250)});
+    $$('[data-sgrm]',el).forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.sgrm,1);commit(true)});
+    $('#sg-add')&&($('#sg-add').onclick=()=>{rows.push({title:'',name:''});commit(true)});
+    $('#sg-reset')&&($('#sg-reset').onclick=()=>{delete S.sigTmp[id];liveRender(true);this.sigPanel()});
+    $('#sg-save')&&($('#sg-save').onclick=async()=>{const c=clone(S.cfg);c.settings.sigsByReport=c.settings.sigsByReport||{};c.settings.sigsByReport[id]=rows.filter(x=>x.title||x.name);
+      const ros=c.settings.signers||[];rows.forEach(x=>{if(x.name&&!ros.some(y=>y.name===x.name&&y.title===x.title))ros.push({title:x.title,name:x.name})});c.settings.signers=ros;
+      if(await save('cfg/main',c)){delete S.sigTmp[id];toast('تم حفظ الموقّعين لهذا التقرير');setTimeout(()=>this.sigPanel(),300)}});
+    $('#sg-gen')&&($('#sg-gen').onclick=async()=>{const c=clone(S.cfg);delete (c.settings.sigsByReport||{})[id];if(await save('cfg/main',c)){toast('يستخدم التقرير الآن الموقّعين العامّين');setTimeout(()=>this.sigPanel(),300)}});
+  },
+  langUi(){$$('[data-lg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===rLang(S.rpt)));const g=$('#r-lang');if(g)g.parentElement.hidden=RCV_IDS.includes(S.rpt)},
+  bind(){this.opts();this.sigPanel();this.langUi();$$('[data-r]').forEach(b=>b.onclick=()=>{S.rpt=b.dataset.r;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));this.opts();this.sigPanel();this.langUi();liveRender(true)});
+    $$('[data-lg]').forEach(b=>b.onclick=()=>{setLang(S.rpt,b.dataset.lg);this.langUi();liveRender(true)});
+    $('#r-pdf').onclick=()=>makePdf(S.rpt,$('#r-pdf'));$('#r-xls').onclick=()=>exportReport(S.rpt);$('#r-all')&&($('#r-all').onclick=exportAll)},
+  busy:()=>false,
+  live(){const h=rptHtml(S.rpt);let warn='';if(rLang(S.rpt)==='en'){const u=untranslated(h);if(u.length)warn=`<div class="card untr"><b>نصوص ما زالت بالعربية في هذا التقرير (${u.length})</b><p class="note" style="margin:4px 0">${u.slice(0,14).map(esc).join(' · ')}${u.length>14?' …':''}</p><p class="note" style="margin:0">${S.role==='admin'?'أضف الاسم الإنجليزي للصنف أو المخيم أو العامل، أو أضف النص إلى «قاموس الترجمة» في صفحة القوائم والإعدادات، وسيظهر بالإنجليزية فوراً.':'اطلبي من إدارة المخبز إضافة ترجمتها في الإعدادات.'}</p></div>`}
+    return warn+`<div class="paperwrap"><div class="${paperCls(S.rpt)}" id="paper">${h}</div></div>`}
+}}
+VIEWS.reports=reportView(REPORTS.map(r=>r.id));
+VIEWS.attrpt=reportView(['attm','sheets','sheetsig','rcvw','rcvo']);
+
+const LOGO_HHO='data:image/png;base64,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';
+const LOGO_PEF='data:image/png;base64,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';
+const logos=()=>`<div class="logos"><img src="${LOGO_HHO}" alt="Heroic Hearts (HHO)"><img src="${LOGO_PEF}" alt="Palestinian Environmental Friends (PEF)"></div>`;
+const P=()=>C().project;
+const LTR_RPTS=['payment','sheets','sheetsig'];
+/* ---- report language: EN is true only while an English report or export is being built ---- */
+let EN=false;
+const T=(ar,en)=>EN?en:ar;
+try{S.langs=JSON.parse(localStorage.getItem('bk_langs')||'{}')||{}}catch(e){S.langs={}}
+const rLang=id=>RCV_IDS.includes(id)?'ar':S.langs[id]||(LTR_RPTS.includes(id)?'en':'ar');
+function setLang(id,l){S.langs[id]=l;try{localStorage.setItem('bk_langs',JSON.stringify(S.langs))}catch(e){}}
+function withLang(id,fn){const prev=EN;EN=rLang(id)==='en';try{return fn()}finally{EN=prev}}
+let _gc,_gm;
+const gloss=()=>{if(_gc!==S.cfg){_gc=S.cfg;_gm={};(C().glossary||[]).forEach(x=>{if(x&&x.name&&x.en)_gm[x.name.trim()]=x.en.trim()})}return _gm};
+const tr=s=>{if(s==null||s==='')return '';if(!EN)return s;return gloss()[String(s).trim()]||s};
+const VAL={'عمل':'Operating','توقف':'Not operating','رصيد افتتاحي':'Opening balance','وارد':'Received','صرف':'Issued','تالف':'Damaged','تسوية جرد':'Stock-count adjustment','استهلاك إنتاج':'Used in production',
+  'ح':'P','غ':'A','إ':'L','أ':'A','ب':'B','يومي':'Daily','أساسي':'Main','إضافي - مجموعة 1':'Additional – Group 1','إضافي - مجموعة 2':'Additional – Group 2','عاملات المخبز':'Bakery workers',
+  'جيد':'OK','اطلب توريد':'Reorder','رصيد سالب':'Negative balance','منجز':'Achieved','أقل من المخطط':'Below plan','متأخر':'Behind plan','مكافأة':'Bonus','خصم':'Deduction','سلفة':'Advance'};
+const VX=s=>EN?(VAL[s]||tr(s)):(s==null?'':s);
+const UNIT={'كيس':'bag','لتر':'L','بكيت':'pack','كغ':'kg','وحدة':'unit','غم':'g','لفة':'roll','كرتونة':'carton','علبة':'can'};
+const itN=it=>EN?(it.nameEn||tr(it.name)):it.name;
+const unN=it=>EN?(it.unitEn||UNIT[it.unit]||tr(it.unit)):it.unit;
+const campN=n=>{if(!EN)return n||'';const c=(C().camps||[]).find(x=>x.name===n);return (c&&c.nameEn)||tr(n)};
+const wN=w=>EN?(w.nameEn||w.name):w.name;
+const dayN=d=>EN?DAYS_EN[wd(d)]:dayAr(d);
+const monN=m=>{if(!EN)return monthAr(m);const[y,mm]=m.split('-');return MONTHS_EN[+mm-1]+' '+y};
+const tmN=x=>{const s=t12(x);return EN?s:s.replace('AM','ص').replace('PM','م')};
+const NO=()=>T('م','#');
+const bakN=()=>EN?(P().bakeryEn||tr(P().bakery)||''):(P().bakery||'');
+const rHead=(ar,en,sub)=>EN?`<h3>${en}</h3><div class="sub">${esc(P().name||'')}<br>${esc(bakN())} · ${sub}</div>`:`<h3>${ar}</h3><div class="sub">${esc(P().titleAr||'')}<br>${esc(bakN())} · ${sub}</div>`;
+const rptHtml=id=>{S.curRpt=id;return withLang(id,()=>RPT[id]()).replace(/(<div class="sheet[^"]*"[^>]*>)/g,'$1'+logos())};
+const paperCls=id=>{const r=REPORTS.find(x=>x.id===id);return 'paper'+(r.land?' land':'')+(rLang(id)==='en'?' en':'')};
+/* Arabic text left in an English report: these need an English name or a glossary entry */
+function untranslated(html){const txt=html.replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/g,' ');const seen=new Set();(txt.match(/[؀-ۿ][؀-ۿً-ْ\s0-9\-\/().،]*/g)||[]).forEach(s=>{s=s.trim().replace(/[\s\-\/(]+$/,'');if(s.length>1)seen.add(s)});return [...seen]}
+function sigsFor(id){const st=C().settings;return (S.sigTmp&&S.sigTmp[id])||((st.sigsByReport||{})[id])||RCV_SIGS[id]||st.signatures||[]}
+function signerRoster(){const st=C().settings;const all=[...(st.signers||[]),...(st.signatures||[]),...Object.values(st.sigsByReport||{}).flat()];const seen=new Set();return all.filter(x=>x&&(x.name||x.title)&&!seen.has(x.title+'|'+x.name)&&seen.add(x.title+'|'+x.name))}
+const sigs=()=>{const id=S.curRpt;const list=sigsFor(id).filter(x=>x.title||x.name);if(!list.length)return '';
+  const hd=LTR_RPTS.includes(id)?`<div style="margin-top:20px;font-weight:700">${T('التوقيعات والاعتماد','Signatures for Approval')}</div>`:'';
+  return hd+`<div class="sigs" style="grid-template-columns:repeat(${list.length},1fr)">${list.map(s=>`<div><b>${esc(tr(s.title))}</b>${esc(tr(s.name))}<div class="ln"></div></div>`).join('')}</div>`};
+const donorInd=()=>[[T('أيام العمل','Working days'),'work',0],[T('أيام التوقف','Non-working days'),'stop',0],[T('إجمالي الإنتاج (ربطة)','Total production (bundles)'),'prod',0],[T('الطحين المستهلك (كيس)','Flour used (bags)'),'flour',1],[T('متوسط الربطات لكل كيس','Average bundles per bag'),'perBag',1],[T('متوسط الإنتاج ليوم العمل','Average production per working day'),'avg',1],[T('إجمالي الموزع (ربطة)','Total distributed (bundles)'),'dist',0],[T('عدد الجهات المستفيدة','Number of beneficiary sites'),'campCount',0],[T('الربطات المخططة حسب الخطة','Planned bundles (distribution plan)'),'planned',0],[T('الموزع لجهات الخطة (ربطة)','Distributed to plan sites (bundles)'),'planDist',0],[T('نسبة إنجاز الخطة','Plan achievement rate'),'planPct',-1],[T('تكلفة العمالة ($)','Labor cost ($)'),'labor',0],[T('تكلفة العمالة لكل ربطة ($)','Labor cost per bundle ($)'),'laborPer',2]];
+const stockSt=x=>x.close<0?'رصيد سالب':num(x.it.min)>0&&x.close<=num(x.it.min)?'اطلب توريد':'جيد';
+const RPT={
+  donor(){
+    const m=S.month;const ms=months().filter(x=>x<=m).slice(-6);
+    const campNames=[...new Set(ms.flatMap(x=>Object.keys(monthStats(x).camps)))];
+    const st=ms.map(monthStats);const ind=donorInd();
+    const pays=ms.map(payroll);
+    const fv=(v,d)=>d===-1?(v===''?'–':fmt(v*100)+'%'):d===2?fmt2(v):fmt(v,d);
+    const mh=ms.map(x=>`<th>${monN(x)}</th>`).join('');const tot=T('الإجمالي','Total');
+    return `<div class="sheet">${rHead('التقرير الشهري للمانح','Monthly Donor Report',T('حتى ','Up to ')+monN(m))}
+    <h4>${T('أولاً: عدد ربطات الخبز الموزعة لكل مخيم شهرياً','1. Bread bundles distributed per camp, by month')}</h4><table><thead><tr><th>${NO()}</th><th>${T('المخيم / الجهة','Camp / Site')}</th>${mh}<th>${tot}</th></tr></thead><tbody>${campNames.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(campN(c))}</td>${st.map(s=>`<td>${fmt(s.camps[c]||0)}</td>`).join('')}<td><b>${fmt(st.reduce((a,s)=>a+(s.camps[c]||0),0))}</b></td></tr>`).join('')}</tbody><tfoot><tr><td></td><td>${tot}</td>${st.map(s=>`<td>${fmt(s.dist)}</td>`).join('')}<td>${fmt(st.reduce((a,s)=>a+s.dist,0))}</td></tr></tfoot></table>
+    <h4>${T('ثانياً: مؤشرات الإنتاج الشهرية','2. Monthly production indicators')}</h4><table><thead><tr><th>${NO()}</th><th>${T('المؤشر','Indicator')}</th>${mh}</tr></thead><tbody>${ind.map((x,i)=>`<tr><td>${i+1}</td><td>${x[0]}</td>${st.map(s=>`<td>${fv(s[x[1]],x[2])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <h4>${T('ثالثاً: أيام حضور العاملين شهرياً','3. Worker attendance days per month')}</h4><table><thead><tr><th>${NO()}</th><th>${T('اسم العامل','Worker name')}</th>${mh}<th>${tot}</th></tr></thead><tbody>${workersAll().map((w,i)=>{const v=pays.map(p=>(p.rows.find(r=>r.w.id===w.id)||{pr:0}).pr);return `<tr><td>${i+1}</td><td>${esc(wN(w))}</td>${v.map(x=>`<td>${x}</td>`).join('')}<td><b>${v.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')}</tbody></table>
+    <h4>${T('رابعاً: صافي مستحقات العاملين شهرياً ($)','4. Workers’ net pay per month ($)')}</h4><table><thead><tr><th>${NO()}</th><th>${T('اسم العامل','Worker name')}</th>${mh}<th>${tot}</th></tr></thead><tbody>${workersAll().map((w,i)=>{const v=pays.map(p=>(p.rows.find(r=>r.w.id===w.id)||{net:0}).net);return `<tr><td>${i+1}</td><td>${esc(wN(w))}</td>${v.map(x=>`<td>${fmt2(x)}</td>`).join('')}<td><b>${fmt2(v.reduce((a,b)=>a+b,0))}</b></td></tr>`}).join('')}</tbody><tfoot><tr><td></td><td>${tot}</td>${pays.map(p=>`<td>${fmt2(p.total)}</td>`).join('')}<td>${fmt2(pays.reduce((a,p)=>a+p.total,0))}</td></tr></tfoot></table></div>`;
+  },
+  payment(){
+    const p=payroll(S.month);const cd=s=>EN?mdy(s):dmy(s);
+    const top=EN?`<div style="text-align:center;font-size:12px"><b>Project Name:</b> ${esc(P().name)}<br><b>Project Code:</b> ${esc(P().code)}</div><h3 style="margin-top:8px">Bakery Workers Attendance &amp; Payment Table</h3><div class="sub">${monthEn(S.month)}</div>`
+      :`<div style="text-align:center;font-size:12px"><b>اسم المشروع:</b> ${esc(P().titleAr||P().name)}<br><b>رمز المشروع:</b> ${esc(P().code)}</div><h3 style="margin-top:8px">كشف حضور ومستحقات عمال المخبز</h3><div class="sub">${esc(bakN())} · ${monthAr(S.month)}</div>`;
+    return `<div class="sheet">${top}
+    <table><thead><tr><th>${NO()}</th><th>${T('الاسم','Name')}</th><th>${T('رقم الهوية','ID')}</th><th>${T('رقم الجوال','Mobile No.')}</th><th>${T('رقم العقد','Contract No.')}</th><th>${T('تاريخ العقد','Contract Date')}</th><th>${T('تاريخ انتهاء العقد','End Date')}</th><th>${T('أيام الحضور','Attendance Days')}</th><th>${T('الأجر اليومي ($)','Daily Wage ($)')}</th><th>${T('الإجمالي ($)','Total ($)')}</th></tr></thead><tbody>
+    ${p.rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:start">${esc(wN(r.w))}</td><td>${esc(r.w.nid)}</td><td>${esc(r.w.mobile)}</td><td>${esc(r.w.contractNo)}</td><td>${cd(r.w.contractDate)}</td><td>${cd(r.w.contractEnd)}</td><td>${r.paid}</td><td>${fmt2(r.w.wage)}</td><td>${fmt(r.basic,2)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="9" style="text-align:end">${T('الإجمالي ($)','Total ($)')}</td><td>${fmt(p.rows.reduce((a,r)=>a+r.basic,0),2)}</td></tr></tfoot></table>${sigs()}</div>`;
+  },
+  sheetsig(){return RPT.sheets(true)},
+  sheets(sg){
+    const m=S.month,ad=attDays(m);const st=C().settings;const cd=s=>EN?mdy(s):dmy(s);
+    const ws=workersAll().filter(w=>Object.values(ad).some(v=>(v.m||{})[w.id]==='ح'));
+    if(!ws.length)return `<div class="sheet"><div class="empty">${T('لا يوجد حضور مسجل في '+monthAr(m)+'.','No attendance recorded in '+monN(m)+'.')}</div></div>`;
+    return ws.map((w,wi)=>{const ds=Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');
+      return `<div class="sheet ${wi?'pb':''}"><h3>${T('كشف الحضور اليومي','Daily Attendance Sheet')}</h3>
+      <table class="hrhead" style="margin-top:8px"><tr><th style="width:22%">${T('الاسم','Name')}</th><td colspan="2">${esc(wN(w))}</td><th>${T('رقم الهوية','ID No.')}</th><td>${esc(w.nid)}</td></tr>
+      <tr><th rowspan="2">${T('بيانات العقد','Contract Details')}</th><th>${T('رقم العقد','Contract No.')}</th><th>${T('تاريخ العقد','Contract Date')}</th><th colspan="2">${T('تاريخ انتهاء العقد','Contract End Date')}</th></tr><tr><td>${esc(w.contractNo)}</td><td>${cd(w.contractDate)}</td><td colspan="2">${cd(w.contractEnd)}</td></tr>
+      <tr><th rowspan="2">${T('بيانات المشروع','Project Details')}</th><td colspan="4" style="text-align:center">${esc(EN?P().name:(P().titleAr||P().name))}</td></tr><tr><td colspan="4" style="text-align:center">${esc(P().code)}</td></tr></table>
+      <table class="${sg?'sgrows':''}" style="margin-top:12px"><thead><tr><th>${NO()}</th><th>${T('اليوم','Day')}</th><th>${T('التاريخ','Date')}</th><th>${T('وقت الحضور','Check in Time')}</th>${sg?`<th style="width:18%">${T('التوقيع','Signature')}</th>`:''}<th>${T('وقت الانصراف','Check Out Time')}</th>${sg?`<th style="width:18%">${T('التوقيع','Signature')}</th>`:''}</tr></thead><tbody>
+      ${ds.map((d,i)=>{const day=ad[d];const t=(day.t||{})[w.id]||{};return `<tr><td>${i+1}</td><td>${dayN(d)}</td><td>${dmy(d)}</td><td>${tmN(t.i||day.ui||st.defaultIn)}</td>${sg?'<td></td>':''}<td>${tmN(t.o||day.uo||st.defaultOut)}</td>${sg?'<td></td>':''}</tr>`}).join('')}</tbody>
+      <tfoot><tr><td colspan="3">${T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day')}</td><td colspan="${sg?4:2}">${ds.length}</td></tr></tfoot></table>
+      ${sigs()}</div>`}).join('');
+  },
+  attm(){
+    const m=S.month,A=attMonth(m);
+    if(!A.rows.length)return `<div class="sheet"><div class="empty">${T('لا يوجد حضور مسجل في '+monthAr(m)+'.','No attendance recorded in '+monN(m)+'.')}</div></div>`;
+    const fri=d=>wd(d)===5?' class="fri"':'';const DS=EN?['Su','Mo','Tu','We','Th','Fr','Sa']:['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
+    return `<div class="sheet attsheet">${rHead('كشف الحضور والغياب الشهري للعاملات','Monthly Attendance and Absence Sheet – Bakery Workers',monN(m))}
+    <div class="attinfo"><span>${T('أيام عمل المخبز في الشهر','Bakery working days this month')}: <b>${A.workDays}</b></span><span>${T('عدد العاملات','Number of workers')}: <b>${A.rows.length}</b></span><span>${T('إجمالي أيام الحضور','Total days present')}: <b>${A.tot.ح}</b></span><span>${T('إجمالي أيام الغياب','Total days absent')}: <b>${A.tot.غ}</b></span><span>${T('إجمالي أيام الإجازة','Total leave days')}: <b>${A.tot.إ}</b></span></div>
+    <table style="table-layout:fixed"><colgroup><col style="width:20px"><col style="width:${EN?172:145}px"><col style="width:64px">${A.dates.map(()=>`<col style="width:${Math.floor((EN?588:660)/A.dates.length)}px">`).join('')}<col span="5" style="width:${EN?39:30}px"></colgroup><thead><tr><th rowspan="2">${NO()}</th><th rowspan="2">${T('الاسم','Name')}</th><th rowspan="2">${T('رقم الهوية','ID No.')}</th>${A.dates.map(d=>`<th${fri(d)}>${+d.slice(8)}</th>`).join('')}<th rowspan="2">${T('حضور','Present')}</th><th rowspan="2">${T('غياب','Absent')}</th><th rowspan="2">${T('إجازة','Leave')}</th><th rowspan="2">${T('غير مسجل','Not recorded')}</th><th rowspan="2">${T('نسبة الحضور','Att. %')}</th></tr>
+    <tr>${A.dates.map(d=>`<th${fri(d)}>${DS[wd(d)]}</th>`).join('')}</tr></thead><tbody>
+    ${A.rows.map((r,i)=>`<tr><td>${i+1}</td><td class="nm">${esc(wN(r.w))}</td><td>${esc(r.w.nid)}</td>${A.dates.map(d=>{const k=r.marks[d]||'';return `<td${wd(d)===5?' class="fri"':k?` class="k-${k}"`:''}>${VX(k)}</td>`}).join('')}<td><b>${r.c.ح}</b></td><td>${r.c.غ}</td><td>${r.c.إ}</td><td>${r.unrec}</td><td>${r.pct===''?'–':fmt(r.pct*100)+'%'}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="3">${T('عدد الحاضرات','Workers present')}</td>${A.dates.map(d=>`<td${fri(d)}>${A.daily[d]||''}</td>`).join('')}<td>${A.tot.ح}</td><td>${A.tot.غ}</td><td>${A.tot.إ}</td><td>${A.tot.unrec}</td><td></td></tr></tfoot></table>
+    <p style="font-size:10.5px;margin:6px 0 0">${T('ح = حاضر · غ = غائب · إ = إجازة · الأعمدة المظللة أيام الجمعة · «غير مسجل» = يوم عمل للمخبز لم يُسجل فيه حضور العاملة · نسبة الحضور = الحضور ÷ (الحضور + الغياب + غير المسجل)','P = Present · A = Absent · L = Leave · Shaded columns are Fridays · “Not recorded” = a bakery working day with no attendance entry for the worker · Attendance rate = Present ÷ (Present + Absent + Not recorded)')}</p>${sigs()}</div>`;
+  },
+  prod(){
+    const[f,t]=rng();const P=allProd();const ds=Object.keys(P).filter(d=>d>=f&&d<=t).sort(),its=prodItems();const st=rangeStats(f,t);const dsum=ds.reduce((a,d)=>a+distTotal(d),0);
+    return `<div class="sheet">${rHead('سجل الإنتاج والاستهلاك اليومي','Daily Production and Consumption Log',rangeLabel())}<table><thead><tr><th>${T('التاريخ','Date')}</th><th>${T('اليوم','Day')}</th><th>${T('الحالة','Status')}</th>${its.map(i=>`<th>${esc(itN(i))}</th>`).join('')}<th>${T('الإنتاج (ربطة)','Production (bundles)')}</th><th>${T('الموزع','Distributed')}</th><th>${T('الفرق','Difference')}</th><th>${T('ملاحظات','Notes')}</th></tr></thead><tbody>
+    ${ds.map(d=>{const r=P[d];const dt=distTotal(d);return `<tr><td>${dmy(d)}</td><td>${dayN(d)}</td><td>${VX(r.status)}</td>${its.map(i=>`<td>${fmt((r.use||{})[i.id],2)}</td>`).join('')}<td><b>${fmt(r.bundles)}</b></td><td>${fmt(dt)}</td><td>${fmt(num(r.bundles)-dt)}</td><td>${esc(tr(r.reason))}</td></tr>`}).join('')||`<tr><td colspan="${its.length+7}">${T('لا توجد أيام مسجلة في هذه الفترة','No days recorded in this period')}</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="3">${T('الإجمالي','Total')}</td>${its.map(i=>`<td>${fmt(ds.reduce((a,d)=>a+num((P[d].use||{})[i.id]),0),2)}</td>`).join('')}<td>${fmt(st.prod)}</td><td>${fmt(dsum)}</td><td>${fmt(st.prod-dsum)}</td><td></td></tr></tfoot></table>
+    <p style="font-size:11px">${EN?`Working days: ${st.work} · Non-working days: ${st.stop} · Flour used: ${fmt(st.flour,1)} bags · Bundles per bag: ${fmt(st.perBag,1)} · Average production per working day: ${fmt(st.avg,1)}`:`أيام العمل: ${st.work} · أيام التوقف: ${st.stop} · الطحين المستهلك: ${fmt(st.flour,1)} كيس · ربطة لكل كيس: ${fmt(st.perBag,1)} · متوسط الإنتاج ليوم العمل: ${fmt(st.avg,1)}`}</p>${sigs()}</div>`;
+  },
+  dist(){
+    const[f,t]=rng();const D=allDist();const ds=Object.keys(D).filter(d=>d>=f&&d<=t).sort();const st=rangeStats(f,t);
+    return `<div class="sheet">${rHead('سجل توزيع الخبز على المخيمات','Bread Distribution Log by Camp',rangeLabel())}<table><thead><tr><th>${T('التاريخ','Date')}</th><th>${T('اليوم','Day')}</th><th>${T('المخيم / الجهة','Camp / Site')}</th><th>${T('عدد الربطات','Bundles')}</th><th>${T('المستلم','Received by')}</th><th>${T('ملاحظات','Notes')}</th></tr></thead><tbody>
+    ${ds.flatMap(d=>(D[d].rows||[]).map(r=>`<tr><td>${dmy(d)}</td><td>${dayN(d)}</td><td>${esc(campN(r.camp))}</td><td>${fmt(r.qty)}</td><td>${esc(tr(r.receiver))}</td><td>${esc(tr(r.notes))}</td></tr>`)).join('')||`<tr><td colspan="6">${T('لا يوجد توزيع في هذه الفترة','No distribution in this period')}</td></tr>`}</tbody><tfoot><tr><td colspan="3">${T('الإجمالي','Total')}</td><td>${fmt(st.dist)}</td><td colspan="2"></td></tr></tfoot></table>
+    <h4>${T('الملخص حسب المخيم','Summary by camp')}</h4><table><thead><tr><th>${T('المخيم / الجهة','Camp / Site')}</th><th>${T('الربطات','Bundles')}</th><th>${T('النسبة','Share')}</th></tr></thead><tbody>${Object.entries(st.camps).sort((a,b)=>b[1]-a[1]).map(([c,q])=>`<tr><td>${esc(campN(c))}</td><td>${fmt(q)}</td><td>${fmt(q/st.dist*100,1)}%</td></tr>`).join('')}</tbody></table>${sigs()}</div>`;
+  },
+  stock(){
+    const[f,t]=rng();const rows=stockPeriod(f,t);const mv=allMoves().filter(x=>x.date>=f&&x.date<=t);
+    return `<div class="sheet">${rHead('مخزن المخبز: الأرصدة والحركات','Bakery Store: Balances and Transactions',rangeLabel())}
+    <h4>${T('أولاً: حركة الأصناف خلال الفترة','1. Item movement during the period')}</h4><table><thead><tr><th>${T('الصنف','Item')}</th><th>${T('الوحدة','Unit')}</th><th>${T('رصيد أول الفترة','Opening balance')}</th><th>${T('الوارد','Received')}</th><th>${T('صرف وتالف','Issued & damaged')}</th><th>${T('تسويات','Adjustments')}</th><th>${T('المستهلك في الإنتاج','Used in production')}</th><th>${T('رصيد آخر الفترة','Closing balance')}</th><th>${T('الحد الأدنى','Minimum level')}</th><th>${T('الحالة','Status')}</th></tr></thead><tbody>
+    ${rows.map(x=>`<tr><td>${esc(itN(x.it))}</td><td>${esc(unN(x.it))}</td><td>${fmt(x.open,2)}</td><td>${fmt(x.tot.inn,2)}</td><td>${fmt(x.tot.out,2)}</td><td>${fmt(x.tot.adj,2)}</td><td>${fmt(x.tot.cons,2)}</td><td><b>${fmt(x.close,2)}</b></td><td>${fmt(x.it.min)}</td><td>${VX(stockSt(x))}</td></tr>`).join('')}</tbody></table>
+    <h4>${EN?`2. Store transactions during the period (${mv.length})`:`ثانياً: حركات المخزن خلال الفترة (${mv.length} حركة)`}</h4><table><thead><tr><th>${T('التاريخ','Date')}</th><th>${T('النوع','Type')}</th><th>${T('الصنف','Item')}</th><th>${T('الكمية','Quantity')}</th><th>${T('الجهة','Supplier / Party')}</th><th>${T('السند','Voucher No.')}</th><th>${T('ملاحظات','Notes')}</th></tr></thead><tbody>${mv.map(x=>`<tr><td>${dmy(x.date)}</td><td>${VX(x.type)}</td><td>${esc(itN(item(x.item)))}</td><td>${fmt(x.qty,2)} ${esc(unN(item(x.item)))}</td><td>${esc(tr(x.source))}</td><td>${esc(tr(x.ref))}</td><td>${esc(tr(x.notes))}</td></tr>`).join('')||`<tr><td colspan="7">${T('لا توجد حركات في هذه الفترة','No transactions in this period')}</td></tr>`}</tbody></table>${sigs()}</div>`;
+  },
+  ledger(){
+    const[f,t]=rng();const it=item(S.ledgerItem||(C().settings.prodItems||[])[0]);const L=ledger(it.id,f,t);
+    return `<div class="sheet">${rHead('كرت صنف: '+esc(it.name),'Item Stock Card: '+esc(itN(it)),rangeLabel()+T(' · الوحدة: ',' · Unit: ')+esc(unN(it)))}${ledgerTable(L,true)}${sigs()}</div>`;
+  },
+  plan(){
+    const p=C().plan;const last=Object.keys(allProd()).sort().pop()||today();const from=VIEWS.plan.from||p.start,to=VIEWS.plan.to||p.end||last;
+    return `<div class="sheet">${rHead('متابعة تنفيذ خطة التوزيع: المخطط مقابل الفعلي','Distribution Plan Monitoring: Planned vs. Actual',EN?'From '+dmy(from)+' to '+dmy(to):'من '+dmy(from)+' إلى '+dmy(to))}${planTable(planVsActual(from,to),true)}${sigs()}</div>`;
+  }
+};
+
+/* ---- blank bread-receipt forms (filled by hand at the bakery): workers every two weeks, and families outside the camps ---- */
+const RCV_IDS=['rcvw','rcvo'];
+const RCV_ANCHOR='2026-11-07';
+const RCV_PROJ='برنامج الشراكة الإنسانية الاستراتيجية بين (HHO) وجمعية أصدقاء البيئة الفلسطينية',RCV_CODE='HHO-PEF-Multisectoral -2026',RCV_ACT='توزيع ربطات الخبز على الأسر المهمشة';
+const RCV_SIGS={rcvw:[{title:'مسؤولة المخبز',name:'رنا الغرابي'},{title:'منسق المشروع',name:'م. عبد الحكيم الديراوي'}],
+  rcvo:[{title:'مسؤول التوزيع',name:''},{title:'مسؤولة المخبز',name:'رنا الغرابي'},{title:'منسق المشروع',name:'م. عبد الحكيم الديراوي'}]};
+const addD=(s,k)=>{const d=pd(s);d.setDate(d.getDate()+k);return iso(d)};
+const satOf=s=>addD(s,-((wd(s)+1)%7));
+const rcvCur=()=>{const diff=Math.round((pd(today())-pd(RCV_ANCHOR))/864e5);return addD(RCV_ANCHOR,Math.floor(diff/14)*14)};
+const arN=v=>Number(v).toLocaleString('ar-EG');
+const f1=v=>Number(v).toFixed(1);
+function rcvCfg(){if(!S.rcv){let o={};try{o=JSON.parse(localStorage.getItem('bk_rcv')||'{}')||{}}catch(e){}
+  S.rcv={n:o.n||workersActive().length||7,per:o.per||1.5,fill:!!o.fill,pages:o.pages||1,start:rcvCur()}}return S.rcv}
+function rcvKeep(){const R=S.rcv;try{localStorage.setItem('bk_rcv',JSON.stringify({n:R.n,per:R.per,fill:R.fill,pages:R.pages}))}catch(e){}}
+const rcvEnd=()=>addD(rcvCfg().start,12);
+const rcvFile=id=>id==='rcvw'?' - '+dmy(rcvCfg().start).replace(/\//g,'-')+' إلى '+dmy(rcvEnd()).replace(/\//g,'-'):'';
+function rcvWorkers(){const R=rcvCfg();const ws=R.fill?workersActive():[];const n=R.fill?ws.length:Math.max(1,Math.min(30,Math.round(num(R.n))));const per=num(R.per);return {ws,n,per,daily:Math.ceil(n*per-1e-9)}}
+function rcvOpts(id){const R=rcvCfg();
+  if(id==='rcvw')return `<div class="card"><div class="form"><label class="f">بداية الفترة (السبت)<input type="date" id="rc-s" value="${R.start}"></label>
+    <div class="tools"><button class="btn sm" id="rc-prev">الفترة السابقة</button><button class="btn sm" id="rc-cur">الفترة الحالية</button><button class="btn sm" id="rc-next">الفترة التالية</button></div>
+    <label class="f">عدد العاملات<input type="number" min="1" max="30" id="rc-n" value="${R.fill?workersActive().length:R.n}" ${R.fill?'disabled':''}></label>
+    <label class="f">ربطات لكل عاملة يومياً<input type="number" step="0.5" min="0" id="rc-per" value="${R.per}"></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="rc-fill" ${R.fill?'checked':''}>تعبئة بيانات العاملات من النظام</label></div>
+    <p class="note" style="margin:8px 0 0">الفترة من السبت ${dmy(R.start)} إلى الخميس ${dmy(rcvEnd())}: صفحة لكل أسبوع. يُطبع الكشف فارغاً من أسماء العاملات وأرقامهن لتكتبها مسئولة المخبز يدوياً، إلا إذا اخترت التعبئة من النظام.</p></div>`;
+  return `<div class="card"><div class="form"><label class="f">عدد الصفحات (٢٠ أسرة في كل صفحة)<input type="number" min="1" max="20" id="rc-pg" value="${R.pages}"></label></div>
+    <p class="note" style="margin:8px 0 0">يُطبع الكشف فارغاً من بيانات الأسر وتواريخ الاستلام لتكتبها مسئولة المخبز يدوياً.</p></div>`}
+function bindRcvOpts(redo){const R=rcvCfg();const ch=(sel,fn)=>{const e=$(sel);if(e)e.onchange=()=>{fn(e);rcvKeep();redo()}};const cl=(sel,fn)=>{const e=$(sel);if(e)e.onclick=()=>{fn();redo()}};
+  ch('#rc-s',e=>{if(e.value)R.start=satOf(e.value)});cl('#rc-prev',()=>R.start=addD(R.start,-14));cl('#rc-next',()=>R.start=addD(R.start,14));cl('#rc-cur',()=>R.start=rcvCur());
+  ch('#rc-n',e=>R.n=Math.max(1,Math.min(30,Math.round(num(e.value)))||1));ch('#rc-per',e=>R.per=num(e.value));ch('#rc-fill',e=>R.fill=e.checked);ch('#rc-pg',e=>R.pages=Math.max(1,Math.min(20,Math.round(num(e.value)))||1))}
+const rcvHead=()=>`<table class="rhd"><tr><td class="lg" rowspan="3"><img src="${LOGO_PEF}" alt="PEF"></td><td class="lb">اسم المشروع:</td><td class="vl">${esc(RCV_PROJ)}</td><td class="lg" rowspan="3"><img src="${LOGO_HHO}" alt="Heroic Hearts"></td></tr><tr><td class="lb">كود المشروع:</td><td class="vl ltr">${esc(RCV_CODE)}</td></tr><tr><td class="lb">النشاط:</td><td class="vl">${esc(RCV_ACT)}</td></tr></table>`;
+const rcvSigs=id=>{const l=sigsFor(id).filter(x=>x.title||x.name);if(!l.length)return '';return `<div class="rw" style="margin-top:12px">التوقيعات والاعتماد</div><table class="rg rsg"><thead><tr><th style="width:4%">م</th><th style="width:34%">الصفة</th><th style="width:22%">الاسم</th><th style="width:22%">التوقيع</th><th>التاريخ</th></tr></thead><tbody>${l.map((s,i)=>`<tr><td>${i+1}</td><td class="lbc">${esc(s.title)}</td><td>${esc(s.name)}</td><td></td><td></td></tr>`).join('')}</tbody></table>`};
+const rcvFoot=(p,n)=>`<div class="rf"><span>صفحة ${arN(p)} من ${arN(n)}</span></div>`;
+Object.assign(RPT,{
+  rcvw(){const {ws,n,per,daily}=rcvWorkers();const R=rcvCfg();
+    const sub=`عدد العاملات: ${arN(n)} – لكل عاملة ${arN(per)} ربطة يومياً – إجمالي ${arN(daily)} ربطة يومياً (مقرّبة) – كل ربطة ${arN(10)} أرغفة`;
+    return [0,1].map(k=>{const ds=[0,1,2,3,4,5].map(i=>addD(R.start,7*k+i));
+      const rows=Array.from({length:n},(_,i)=>{const w=ws[i];return `<tr class="${i%2?'':'od'}"><td>${i+1}</td><td>عاملة مخبز</td><td class="nm">${w?esc(w.name):''}</td><td class="ltr">${w?esc(w.nid||''):''}</td><td class="ltr">${w?esc(w.mobile||''):''}</td><td>${f1(per)}</td><td>${f1(per*6)}</td>${ds.map(()=>'<td></td>').join('')}</tr>`}).join('');
+      return `<div class="rcv sheet ${k?'pb':''}">${rcvHead()}<div class="rt">كشف استلام ربطات الخبز – عاملات المخبز</div><div class="rs">${sub}</div><div class="rw">${k?'الأسبوع الثاني':'الأسبوع الأول'}</div>
+      <table class="rg rgw"><thead><tr><th rowspan="2" style="width:3%">م</th><th rowspan="2" style="width:7%">الصفة</th><th rowspan="2" style="width:17%">اسم العاملة</th><th rowspan="2" style="width:8.5%">رقم الهوية</th><th rowspan="2" style="width:8%">رقم الجوال</th><th rowspan="2" style="width:5%">ربطات يومياً</th><th rowspan="2" style="width:5%">ربطات الأسبوع</th>${ds.map(d=>`<th>${dayAr(d)}</th>`).join('')}</tr><tr>${ds.map(d=>`<th class="dt">${dmy(d)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><td colspan="5">الإجمالي اليومي (مقرّب لأعلى)</td><td>${f1(n*per)}</td><td>${f1(daily*6)}</td>${ds.map(()=>`<td>${daily}</td>`).join('')}</tr></tfoot></table>
+      ${rcvSigs('rcvw')}${rcvFoot(k+1,2)}</div>`}).join('')},
+  rcvo(){const R=rcvCfg();const P_=Math.max(1,R.pages|0),yr=today().slice(0,4);const rc=[1,2,3,4,5,6];
+    return Array.from({length:P_},(_,p)=>`<div class="rcv sheet ${p?'pb':''}">${rcvHead()}<div class="rt">كشف استلام ربطات الخبز – أسر من خارج المخيمات</div><div class="rs">دورة التوزيع: ${arN(2)} أسبوع – كل أسرة تستلم ربطة كل يومي عمل – كل ربطة تحتوي على ${arN(10)} أرغفة</div>
+      <table class="rg rgo" style="margin-top:10px"><thead><tr><th rowspan="2" style="width:3%">م</th><th rowspan="2" style="width:9%">المنطقة / العنوان</th><th rowspan="2" style="width:15%">اسم رب الأسرة</th><th rowspan="2" style="width:8.5%">رقم هوية رب الأسرة</th><th rowspan="2" style="width:8%">رقم الجوال</th><th rowspan="2" style="width:4.5%">عدد الأفراد</th><th rowspan="2" style="width:5%">ربطات لكل استلام</th>${rc.map(i=>`<th>استلام ${arN(i)}</th>`).join('')}</tr><tr>${rc.map(()=>`<th class="dt ltr">…/…/${yr}</th>`).join('')}</tr></thead>
+      <tbody>${Array.from({length:20},(_,i)=>`<tr><td class="gy">${p*20+i+1}</td>${'<td class="gy"></td>'.repeat(6)}${'<td></td>'.repeat(6)}</tr>`).join('')}</tbody></table>
+      ${rcvSigs('rcvo')}${rcvFoot(p+1,P_)}</div>`).join('')}
+});
+function rcvExport(id,fname){const R=rcvCfg();const hd=[['اسم المشروع:',RCV_PROJ],['كود المشروع:',RCV_CODE],['النشاط:',RCV_ACT],[]];
+  const sg=()=>{const l=sigsFor(id).filter(x=>x.title||x.name);return l.length?[[],['التوقيعات والاعتماد'],['م','الصفة','الاسم','التوقيع','التاريخ'],...l.map((s,i)=>[i+1,s.title,s.name,'',''])]:[]};
+  if(id==='rcvw'){const {ws,n,per,daily}=rcvWorkers();
+    return writeBook([0,1].map(k=>{const ds=[0,1,2,3,4,5].map(i=>addD(R.start,7*k+i));return {name:k?'الأسبوع الثاني':'الأسبوع الأول',w:[4,11,28,13,13,9,9,12,12,12,12,12,12],aoa:[...hd,['كشف استلام ربطات الخبز – عاملات المخبز'],[`عدد العاملات: ${n} – لكل عاملة ${per} ربطة يومياً – إجمالي ${daily} ربطة يومياً (مقرّبة) – كل ربطة 10 أرغفة`],[k?'الأسبوع الثاني':'الأسبوع الأول'],
+      ['م','الصفة','اسم العاملة','رقم الهوية','رقم الجوال','ربطات يومياً','ربطات الأسبوع',...ds.map(dayAr)],['','','','','','','',...ds.map(dmy)],
+      ...Array.from({length:n},(_,i)=>{const w=ws[i];return [i+1,'عاملة مخبز',w?w.name:'',w?w.nid||'':'',w?w.mobile||'':'',per,per*6,'','','','','','']}),
+      ['الإجمالي اليومي (مقرّب لأعلى)','','','','',n*per,daily*6,...ds.map(()=>daily)],...sg()]}}),fname,true)}
+  const yr=today().slice(0,4);
+  return writeBook([{name:'خارج المخيمات',w:[4,16,26,14,13,8,9,12,12,12,12,12,12],aoa:[...hd,['كشف استلام ربطات الخبز – أسر من خارج المخيمات'],['دورة التوزيع: 2 أسبوع – كل أسرة تستلم ربطة كل يومي عمل – كل ربطة تحتوي على 10 أرغفة'],[],
+    ['م','المنطقة / العنوان','اسم رب الأسرة','رقم هوية رب الأسرة','رقم الجوال','عدد الأفراد','ربطات لكل استلام',...[1,2,3,4,5,6].map(i=>'استلام '+i)],['','','','','','','',...Array(6).fill('…/…/'+yr)],
+    ...Array.from({length:20*Math.max(1,R.pages|0)},(_,i)=>[i+1]),...sg()]}],fname,true)}
+function ledgerTable(L,paper){
+  const cls=k=>k==='استهلاك إنتاج'?'p-mut':(k==='صرف'||k==='تالف')?'p-warn':'p-ok';
+  const formula=EN?`Opening balance ${fmt(L.open,2)} + received ${fmt(L.tot.inn,2)} − issued & damaged ${fmt(L.tot.out,2)} ${L.tot.adj?(L.tot.adj>0?'+ ':'− ')+'adjustments '+fmt(Math.abs(L.tot.adj),2)+' ':''}− used in production ${fmt(L.tot.cons,2)} = closing balance <b>${fmt(L.close,2)}</b>`
+    :`رصيد أول الفترة ${fmt(L.open,2)} + الوارد ${fmt(L.tot.inn,2)} − الصرف والتالف ${fmt(L.tot.out,2)} ${L.tot.adj?(L.tot.adj>0?'+ ':'− ')+'التسويات '+fmt(Math.abs(L.tot.adj),2)+' ':''}− المستهلك في الإنتاج ${fmt(L.tot.cons,2)} = رصيد آخر الفترة <b>${fmt(L.close,2)}</b>`;
+  return `<div class="${paper?'':'tbl'}"><table><thead><tr><th>${T('التاريخ','Date')}</th><th>${T('اليوم','Day')}</th><th>${T('نوع الحركة','Transaction type')}</th><th class="n">${T('وارد','In')}</th><th class="n">${T('منصرف','Out')}</th><th class="n">${T('الرصيد','Balance')}</th><th>${T('الجهة','Supplier / Party')}</th><th>${T('السند','Voucher No.')}</th><th>${T('ملاحظات','Notes')}</th></tr></thead><tbody>
+  <tr><td colspan="5"><b>${T('رصيد أول الفترة','Opening balance')}</b></td><td class="n"><b>${fmt(L.open,2)}</b></td><td colspan="3"></td></tr>
+  ${L.rows.map(e=>`<tr><td>${dmy(e.date)}</td><td>${dayN(e.date)}</td><td>${paper?VX(e.kind):`<span class="pill ${cls(e.kind)}">${e.kind}</span>`}</td><td class="n">${e.qty>0?fmt(e.qty,2):''}</td><td class="n">${e.qty<0?fmt(-e.qty,2):''}</td><td class="n">${fmt(e.bal,2)}</td><td>${esc(tr(e.source))}</td><td>${esc(tr(e.ref))}</td><td>${esc(tr(e.notes))}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="3">${T('إجمالي الفترة','Period total')}</td><td class="n">${fmt(L.rows.reduce((a,e)=>a+(e.qty>0?e.qty:0),0),2)}</td><td class="n">${fmt(L.rows.reduce((a,e)=>a+(e.qty<0?-e.qty:0),0),2)}</td><td class="n">${fmt(L.close,2)}</td><td colspan="3"></td></tr></tfoot></table></div>
+  <p class="${paper?'':'note'}" style="${paper?'font-size:11px':''}">${formula}</p>`;
+}
+/* ============ export ============ */
+async function deliver(filename,data){
+  if(S.downloads){try{await S.downloads.save({filename,data});toast('تم حفظ '+filename);return}catch(e){if(e&&e.code==='declined')return;console.warn(e);if(e&&e.code!=='unavailable'&&e.code!=='not_granted'){toast('تعذر حفظ الملف');return}}}
+  toast('حفظ الملفات غير متاح في هذا العرض. افتح الصفحة من claude.ai.');
+}
+/* receipt forms: each sheet is drawn by the browser itself (html2canvas foreignObject mode), so Arabic words keep their spacing and order */
+function loadJs(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
+async function rcvPdf(el){
+  if(!window.html2canvas)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:1077px;background:#fff;direction:ltr;z-index:-1';document.body.appendChild(box);
+  const opt={margin:[6,6,6,6],image:{type:'jpeg',quality:0.96},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}};
+  try{let w=null;
+    for(const sh of $$('.sheet',el)){box.innerHTML=`<div class="paper land">${sh.outerHTML}</div>`;const s=$('.sheet',box);s.style.borderTop='0';
+      const c=await html2canvas(s,{scale:2,backgroundColor:'#ffffff',useCORS:true,foreignObjectRendering:true});
+      w=w?w.get('pdf').then(pdf=>{pdf.addPage()}).from(c,'canvas').toPdf():html2pdf().set(opt).from(c,'canvas').toPdf()}
+    return await w.outputPdf('blob')}
+  finally{box.remove()}}
+async function makePdf(id,btn){
+  id=id||S.rpt;btn=btn||$('#r-pdf');if(!window.html2pdf)return toast('مكتبة PDF لم تُحمّل بعد. أعد المحاولة بعد لحظات.');
+  const r=REPORTS.find(x=>x.id===id);let el=S.view==='reports'||S.view==='attrpt'?$('#paper'):null,tmp=null;
+  if(!el||id!==S.rpt){tmp=document.createElement('div');tmp.style.cssText='position:fixed;top:0;left:-20000px';tmp.innerHTML=`<div class="${paperCls(id)}">${rptHtml(id)}</div>`;document.body.appendChild(tmp);el=tmp.firstChild}
+  const label=btn.textContent;btn.disabled=true;btn.textContent='جارٍ تجهيز PDF…';
+  const de=document.documentElement,bd=document.body,dirs=[de.style.direction,bd.style.direction];
+  try{await document.fonts.ready;
+    de.style.direction='ltr';bd.style.direction='ltr';window.scrollTo(0,0);
+    const sheets=$$('.sheet',el);sheets.forEach(s=>s.style.borderTop='0');
+    const blob=r.rcv?await rcvPdf(el):await html2pdf().set({margin:[6,6,6,6],image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,letterRendering:false,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:r.land?'landscape':'portrait'},pagebreak:{mode:['css'],before:'.pb',avoid:'tr'}}).from(el).outputPdf('blob');
+    sheets.forEach(s=>s.style.borderTop='');
+    await deliver(withLang(id,()=>rptName(r))+'.pdf',blob);
+  }catch(e){console.warn(e);toast('تعذر إنشاء ملف PDF')}
+  de.style.direction=dirs[0];bd.style.direction=dirs[1];
+  if(tmp)tmp.remove();btn.disabled=false;btn.textContent=label;
+}
+const rptName=r=>r.rcv?r.file+rcvFile(r.id):(EN?r.en:r.t.replace(/[()]/g,''))+(r.item?' - '+itN(item(S.ledgerItem)):'')+' - '+(r.range?rangeFile():monN(S.month));
+function sheetFrom(aoa,widths){const ws=XLSX.utils.aoa_to_sheet(aoa);if(widths)ws['!cols']=widths.map(w=>({wch:w}));return ws}
+async function writeBook(sheets,filename,rtl=!EN){
+  if(!window.XLSX)return toast('مكتبة Excel لم تُحمّل بعد. أعد المحاولة.');
+  const wb=XLSX.utils.book_new();sheets.forEach(s=>XLSX.utils.book_append_sheet(wb,sheetFrom(s.aoa,s.w),s.name.slice(0,31)));
+  wb.Workbook={Views:[{RTL:rtl}]};
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  await deliver(filename,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+function xlsProd(m,f,t){const p=f?Object.fromEntries(Object.entries(allProd()).filter(([d])=>d>=f&&d<=t)):prodDays(m),its=prodItems();return [[T('التاريخ','Date'),T('اليوم','Day'),T('حالة العمل','Status'),...its.map(i=>itN(i)+' ('+unN(i)+')'),T('الإنتاج (ربطة)','Production (bundles)'),T('الموزع (ربطة)','Distributed (bundles)'),T('الفرق','Difference'),T('سبب التوقف / ملاحظات','Stoppage reason / Notes')],...Object.keys(p).sort().map(d=>{const r=p[d],dt=distTotal(d);return [dmy(d),dayN(d),VX(r.status),...its.map(i=>num((r.use||{})[i.id])),num(r.bundles),dt,num(r.bundles)-dt,tr(r.reason||'')]})]}
+function xlsDist(m,f,t){const dd=f?Object.fromEntries(Object.entries(allDist()).filter(([d])=>d>=f&&d<=t)):distDays(m);return [[T('التاريخ','Date'),T('اليوم','Day'),T('المخيم / الجهة','Camp / Site'),T('عدد الربطات','Bundles'),T('اسم المستلم','Received by'),T('ملاحظات','Notes')],...Object.keys(dd).sort().flatMap(d=>(dd[d].rows||[]).map(r=>[dmy(d),dayN(d),campN(r.camp),num(r.qty),tr(r.receiver||''),tr(r.notes||'')]))]}
+function xlsAtt(m){const ad=attDays(m),ws=workersAll();return [[T('التاريخ','Date'),T('اليوم','Day'),...ws.map(wN),T('عدد الحاضرين','Workers present'),T('ملاحظات','Notes')],...Object.keys(ad).sort().map(d=>{const v=ad[d].m||{};return [dmy(d),dayN(d),...ws.map(w=>VX(v[w.id]||'')),Object.values(v).filter(x=>x==='ح').length,tr(ad[d].notes||'')]})]}
+function xlsTimes(m){const ad=attDays(m),ws=workersAll(),st=C().settings;return [[T('التاريخ','Date'),T('اليوم','Day'),...ws.flatMap(w=>[wN(w)+T(' - حضور',' - Check in'),wN(w)+T(' - انصراف',' - Check out')])],...Object.keys(ad).sort().map(d=>{const v=ad[d];return [dmy(d),dayN(d),...ws.flatMap(w=>{if((v.m||{})[w.id]!=='ح')return ['',''];const t=(v.t||{})[w.id]||{};return [t.i||v.ui||st.defaultIn,t.o||v.uo||st.defaultOut]})]})]}
+function xlsMoves(list){return [[T('التاريخ','Date'),T('نوع الحركة','Transaction type'),T('الصنف','Item'),T('الوحدة','Unit'),T('الكمية','Quantity'),T('الجهة','Supplier / Party'),T('رقم السند','Voucher No.'),T('ملاحظات','Notes')],...list.map(x=>[dmy(x.date),VX(x.type),itN(item(x.item)),unN(item(x.item)),num(x.qty),tr(x.source||''),tr(x.ref||''),tr(x.notes||'')])]}
+function xlsBal(){return [[T('الصنف','Item'),T('الوحدة','Unit'),T('رصيد افتتاحي','Opening balance'),T('الوارد','Received'),T('صرف وتالف','Issued & damaged'),T('تسويات','Adjustments'),T('المستهلك في الإنتاج','Used in production'),T('الرصيد الحالي','Current balance'),T('استهلاك/يوم','Use per day'),T('يكفي (أيام)','Days of cover'),T('الحد الأدنى','Minimum level'),T('الحالة','Status')],...stockBalance().map(x=>[itN(x.it),unN(x.it),x.open,x.inn,x.out,x.adj,x.cons,+x.bal.toFixed(3),x.avg===''?'':+x.avg.toFixed(2),x.cover===''?'':+x.cover.toFixed(1),num(x.it.min),VX(x.st)])]}
+function xlsPay(m){const p=payroll(m);return [[NO(),T('اسم العامل','Worker name'),T('رقم الهوية','ID No.'),T('الأجر اليومي','Daily wage'),T('أيام الحضور','Days present'),T('أيام الغياب','Days absent'),T('أيام الإجازة','Leave days'),T('أيام غير مسجلة','Days not recorded'),T('الأيام المدفوعة','Paid days'),T('المستحق الأساسي','Basic pay'),T('مكافآت','Bonuses'),T('خصومات وسلف','Deductions & advances'),T('صافي المستحق ($)','Net pay ($)')],...p.rows.map((r,i)=>[i+1,wN(r.w),r.w.nid,num(r.w.wage),r.pr,r.ab,r.lv,r.unrec,r.paid,r.basic,r.bonus,r.ded,r.net]),['',T('الإجمالي','Total'),'','','','','','','','','','',p.total]]}
+function exportReport(id){return withLang(id,()=>buildExport(id))}
+function buildExport(id){
+  const m=S.month,ma=monN(m);
+  const[f,t]=rng();const r=REPORTS.find(x=>x.id===id);const fname=rptName(r)+'.xlsx';
+  const sigRows=()=>{const l=sigsFor(id).filter(x=>x.title||x.name);return l.length?[[],[T('التوقيعات والاعتماد','Signatures for Approval')],l.map(s=>tr(s.title)),l.map(s=>tr(s.name))]:[]};
+  const titleRows=(ar,en,sub)=>[[T(ar,en)],[EN?P().name||'':P().titleAr||''],[bakN()+' · '+sub],[]];
+  if(r.rcv)return rcvExport(id,fname);
+  if(id==='prod'){const st=rangeStats(f,t);return writeBook([{name:T('الإنتاج اليومي','Daily production'),aoa:[...titleRows('سجل الإنتاج والاستهلاك اليومي','Daily Production and Consumption Log',rangeLabel()),...xlsProd(m,f,t),[],[T('أيام العمل','Working days'),st.work],[T('أيام التوقف','Non-working days'),st.stop],[T('إجمالي الإنتاج (ربطة)','Total production (bundles)'),st.prod],[T('الطحين المستهلك (كيس)','Flour used (bags)'),st.flour],[T('ربطة لكل كيس','Bundles per bag'),st.perBag===''?'':+st.perBag.toFixed(2)],...sigRows()],w:[12,10,12]}],fname)}
+  if(id==='dist'){const st=rangeStats(f,t);return writeBook([{name:T('التوزيع','Distribution'),aoa:[...titleRows('سجل توزيع الخبز على المخيمات','Bread Distribution Log by Camp',rangeLabel()),...xlsDist(m,f,t),...sigRows()],w:[12,10,22,12,18,20]},{name:T('حسب المخيم','By camp'),aoa:[[T('المخيم / الجهة','Camp / Site'),T('الربطات','Bundles')],...Object.entries(st.camps).sort((a,b)=>b[1]-a[1]).map(([c,q])=>[campN(c),q]),[T('الإجمالي','Total'),st.dist]],w:[24,12]}],fname)}
+  if(id==='stock'){const rows=stockPeriod(f,t);return writeBook([{name:T('أرصدة الفترة','Period balances'),aoa:[...titleRows('مخزن المخبز: الأرصدة والحركات','Bakery Store: Balances and Transactions',rangeLabel()),[T('الصنف','Item'),T('الوحدة','Unit'),T('رصيد أول الفترة','Opening balance'),T('الوارد','Received'),T('صرف وتالف','Issued & damaged'),T('تسويات','Adjustments'),T('المستهلك في الإنتاج','Used in production'),T('رصيد آخر الفترة','Closing balance'),T('الحد الأدنى','Minimum level'),T('الحالة','Status')],...rows.map(x=>[itN(x.it),unN(x.it),+x.open.toFixed(3),+x.tot.inn.toFixed(3),+x.tot.out.toFixed(3),+x.tot.adj.toFixed(3),+x.tot.cons.toFixed(3),+x.close.toFixed(3),num(x.it.min),VX(stockSt(x))]),...sigRows()],w:[22,8,14,10,14,12,16,14,12,14]},{name:T('حركات الفترة','Period transactions'),aoa:xlsMoves(allMoves().filter(x=>x.date>=f&&x.date<=t)),w:[12,16,20,8,10,22,12,20]},{name:T('الرصيد الحالي','Current balance'),aoa:xlsBal(),w:[22,8]}],fname)}
+  if(id==='ledger'){const it=item(S.ledgerItem);const L=ledger(it.id,f,t);return writeBook([{name:T('كرت صنف','Stock card'),w:[12,10,20,10,10,10,20,12,22],aoa:[...titleRows('كرت صنف: '+it.name+' ('+it.unit+')','Item Stock Card: '+itN(it)+' ('+unN(it)+')',rangeLabel()),[T('التاريخ','Date'),T('اليوم','Day'),T('نوع الحركة','Transaction type'),T('وارد','In'),T('منصرف','Out'),T('الرصيد','Balance'),T('الجهة','Supplier / Party'),T('السند','Voucher No.'),T('ملاحظات','Notes')],['','',T('رصيد أول الفترة','Opening balance'),'','',+L.open.toFixed(3)],...L.rows.map(e=>[dmy(e.date),dayN(e.date),VX(e.kind),e.qty>0?+e.qty.toFixed(3):'',e.qty<0?+(-e.qty).toFixed(3):'',+e.bal.toFixed(3),tr(e.source),tr(e.ref),tr(e.notes)]),['','',T('إجمالي الفترة','Period total'),+L.rows.reduce((a,e)=>a+(e.qty>0?e.qty:0),0).toFixed(3),+L.rows.reduce((a,e)=>a+(e.qty<0?-e.qty:0),0).toFixed(3),+L.close.toFixed(3)],[],[T('الوارد','Received'),+L.tot.inn.toFixed(3)],[T('الصرف والتالف','Issued & damaged'),+L.tot.out.toFixed(3)],[T('التسويات','Adjustments'),+L.tot.adj.toFixed(3)],[T('المستهلك في الإنتاج','Used in production'),+L.tot.cons.toFixed(3)],...sigRows()]}],fname)}
+  if(id==='attm'){const A=attMonth(m);const pc=v=>v===''?'':Math.round(v*100)+'%';
+    const aoa=[[T('كشف الحضور والغياب الشهري للعاملات','Monthly Attendance and Absence Sheet – Bakery Workers')],[EN?P().name||'':P().titleAr||''],[bakN()+' · '+ma],[T('أيام عمل المخبز في الشهر','Bakery working days this month'),A.workDays],[],
+      [NO(),T('الاسم','Name'),T('رقم الهوية','ID No.'),...A.dates.map(d=>+d.slice(8)),T('حضور','Present'),T('غياب','Absent'),T('إجازة','Leave'),T('غير مسجل','Not recorded'),T('نسبة الحضور','Attendance rate')],
+      ['','','',...A.dates.map(d=>EN?DAYS_EN[wd(d)].slice(0,3):DAYS[wd(d)]),'','','','',''],
+      ...A.rows.map((r,i)=>[i+1,wN(r.w),r.w.nid,...A.dates.map(d=>wd(d)===5&&!r.marks[d]?T('جمعة','Fri'):VX(r.marks[d]||'')),r.c.ح,r.c.غ,r.c.إ,r.unrec,pc(r.pct)]),
+      ['',T('عدد الحاضرات','Workers present'),'',...A.dates.map(d=>A.daily[d]||''),A.tot.ح,A.tot.غ,A.tot.إ,A.tot.unrec,''],[],[T('ح = حاضر · غ = غائب · إ = إجازة','P = Present · A = Absent · L = Leave')],...sigRows()];
+    const w=[4,30,12,...A.dates.map(()=>4.5),8,8,7,11,13];
+    if(!window.XLSX)return toast('مكتبة Excel لم تُحمّل بعد. أعد المحاولة.');
+    const wb=XLSX.utils.book_new();const ws=sheetFrom(aoa,w);const last=3+A.dates.length+4;
+    ws['!merges']=[0,1,2].map(r=>({s:{r,c:0},e:{r,c:last}}));
+    ws['!pageSetup']={orientation:'landscape',fitToWidth:1};
+    XLSX.utils.book_append_sheet(wb,ws,T('كشف الحضور والغياب','Attendance sheet'));XLSX.utils.book_append_sheet(wb,sheetFrom(xlsTimes(m),[12,10]),T('أوقات الدوام','Working hours'));
+    wb.Workbook={Views:[{RTL:!EN}]};const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    return deliver(fname,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  }
+  if(id==='sheets'||id==='sheetsig'){const sg=id==='sheetsig';
+    const sh=[{name:T('الحضور','Attendance'),aoa:xlsAtt(m),w:[12,10]},{name:T('أوقات الدوام','Working hours'),aoa:xlsTimes(m),w:[12,10]}];const cd=s=>EN?mdy(s):dmy(s);
+    {const ad=attDays(m),st=C().settings;workersAll().forEach((w,i)=>{const ds=Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');if(!ds.length)return;
+      sh.push({name:T('كشف ','Sheet ')+String(i+1).padStart(2,'0'),w:sg?[6,14,14,16,22,16,22]:[6,14,14,16,16],aoa:[[T('كشف الحضور اليومي','Daily Attendance Sheet')],[T('الاسم','Name'),wN(w),'',T('رقم الهوية','ID No.'),w.nid],[T('رقم العقد','Contract No.'),w.contractNo,T('تاريخ العقد','Contract Date'),cd(w.contractDate),T('تاريخ الانتهاء: ','End Date: ')+cd(w.contractEnd)],[T('المشروع','Project'),EN?P().name:(P().titleAr||P().name)],[T('الرمز','Code'),P().code],[],[NO(),T('اليوم','Day'),T('التاريخ','Date'),T('وقت الحضور','Check in Time'),...(sg?[T('التوقيع','Signature')]:[]),T('وقت الانصراف','Check Out Time'),...(sg?[T('التوقيع','Signature')]:[])],...ds.map((d,k)=>{const t=(ad[d].t||{})[w.id]||{};const i=tmN(t.i||ad[d].ui||st.defaultIn),o=tmN(t.o||ad[d].uo||st.defaultOut);return sg?[k+1,dayN(d),dmy(d),i,'',o,'']:[k+1,dayN(d),dmy(d),i,o]}),[T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day'),'','',ds.length],...sigRows()]})})}
+    return writeBook(sh,fname);
+  }
+  if(id==='payment'){const p=payroll(m);const cd=s=>EN?mdy(s):dmy(s);return writeBook([{name:T('الحضور والمستحقات','Attendance & Payment'),w:[4,34,12,12,16,13,13,10,10,10],aoa:[[T('اسم المشروع: ','Project Name: ')+(EN?P().name:(P().titleAr||P().name))],[T('رمز المشروع: ','Project Code: ')+P().code],[T('كشف حضور ومستحقات عمال المخبز','Bakery Workers Attendance & Payment Table')],[EN?monthEn(m):ma],[],[NO(),T('الاسم','Name'),T('رقم الهوية','ID'),T('رقم الجوال','Mobile No.'),T('رقم العقد','Contract No.'),T('تاريخ العقد','Contract Date'),T('تاريخ انتهاء العقد','End Date'),T('أيام الحضور','Attendance Days'),T('الأجر اليومي ($)','Daily Wage ($)'),T('الإجمالي ($)','Total ($)')],...p.rows.map((r,i)=>[i+1,wN(r.w),r.w.nid,r.w.mobile,r.w.contractNo,cd(r.w.contractDate),cd(r.w.contractEnd),r.paid,num(r.w.wage),r.basic]),['','','','','','','','',T('الإجمالي ($)','Total ($)'),p.rows.reduce((a,r)=>a+r.basic,0)],...sigRows()]},{name:T('المستحقات','Payroll details'),aoa:xlsPay(m),w:[4,30,12]}],fname)}
+  if(id==='plan'){const p=C().plan;const last=Object.keys(allProd()).sort().pop()||today();const r=planVsActual(VIEWS.plan.from||p.start,VIEWS.plan.to||p.end||last);
+    return writeBook([{name:T('خطة التوزيع','Distribution plan'),aoa:[[T('المخيم / الجهة','Camp / Site'),T('المجموعة','Group'),T('النوع','Type'),T('عدد الأسر','Families'),T('عدد الأفراد','Individuals'),T('ربطات لكل أسرة','Bundles per family'),T('ربطات يوم التوزيع','Bundles per distribution day'),T('ملاحظات','Notes')],...(p.rows||[]).map(x=>[campN(x.camp),VX(x.group),VX(x.type),num(x.families),num(x.persons),num(x.perFamily),planRowQty(x),tr(x.notes||'')])],w:[22,10,20,10,10,14,18,20]},{name:T('المخطط مقابل الفعلي','Planned vs actual'),aoa:[[T('المخيم / الجهة','Camp / Site'),T('عدد الأسر','Families'),T('أيام التوزيع المخططة','Planned distribution days'),T('الربطات المخططة','Planned bundles'),T('الموزعة فعلياً','Actually distributed'),T('الفرق','Variance'),T('نسبة الإنجاز','Achievement rate'),T('مرات الاستلام','Times received')],...r.rows.map(x=>[campN(x.camp),x.families,x.days,x.planned,x.actual,x.actual-x.planned,x.planned?+(x.actual/x.planned).toFixed(3):'',x.times]),[T('توزيع لجهات خارج الخطة','Distribution to sites outside the plan'),'','','',r.other],...sigRows()],w:[24,10,14,14,14,10,12,12]}],fname)}
+  if(id==='donor'){const ms=months().filter(x=>x<=m).slice(-6);const st=ms.map(monthStats);const camps=[...new Set(st.flatMap(s=>Object.keys(s.camps)))];const pays=ms.map(payroll);const mh=ms.map(monN);
+    const ind=donorInd();const tot=T('الإجمالي','Total');
+    const rnd=v=>v===''?'':+(+v).toFixed(3);
+    return writeBook([{name:T('التوزيع حسب المخيم','Distribution by camp'),aoa:[...titleRows('التقرير الشهري للمانح','Monthly Donor Report',T('حتى ','Up to ')+ma),[T('المخيم / الجهة','Camp / Site'),...mh,tot],...camps.map(c=>[campN(c),...st.map(s=>s.camps[c]||0),st.reduce((a,s)=>a+(s.camps[c]||0),0)]),[tot,...st.map(s=>s.dist),st.reduce((a,s)=>a+s.dist,0)]],w:[24]},{name:T('مؤشرات الإنتاج','Production indicators'),aoa:[[T('المؤشر','Indicator'),...mh],...ind.map(x=>[x[0],...st.map(s=>rnd(s[x[1]]))])],w:[34]},{name:T('أيام الحضور','Attendance days'),aoa:[[T('اسم العامل','Worker name'),...mh],...workersAll().map(w=>[wN(w),...pays.map(p=>(p.rows.find(r=>r.w.id===w.id)||{pr:0}).pr)])],w:[32]},{name:T('صافي المستحقات','Net pay'),aoa:[[T('اسم العامل','Worker name'),...mh],...workersAll().map(w=>[wN(w),...pays.map(p=>(p.rows.find(r=>r.w.id===w.id)||{net:0}).net)]),[tot,...pays.map(p=>p.total)]],w:[32]}],fname)}
+}
+async function exportAll(){
+  const ms=months();const flat=f=>{const o=[];ms.forEach((m,i)=>{const a=f(m);o.push(...(i?a.slice(1):a))});return o};
+  const c=C();
+  await writeBook([{name:'الإنتاج اليومي',aoa:flat(xlsProd)},{name:'التوزيع',aoa:flat(xlsDist)},{name:'حضور العمال',aoa:flat(xlsAtt)},{name:'أوقات الدوام',aoa:flat(xlsTimes)},{name:'حركة المخزن',aoa:xlsMoves(allMoves())},{name:'رصيد المخزن',aoa:xlsBal()},
+    {name:'إضافات وخصومات',aoa:[['الشهر','العامل','النوع','المبلغ','ملاحظات'],...ms.flatMap(m=>adjOf(m).map(a=>[m,(workersAll().find(w=>w.id===a.wid)||{}).name||'',a.type,num(a.amount),a.notes||'']))]},
+    {name:'العاملون',aoa:[['الاسم','الاسم بالإنجليزية','رقم الهوية','الجوال','عدد الأفراد','الحالة الاجتماعية','الوظيفة','الأجر اليومي','رقم العقد','تاريخ العقد','انتهاء العقد','نشط'],...c.workers.map(w=>[w.name,w.nameEn,w.nid,w.mobile,w.members??'',w.social,w.job,num(w.wage),w.contractNo,w.contractDate,w.contractEnd,w.active===false?'لا':'نعم'])]},
+    {name:'المخيمات',aoa:[['المخيم / الجهة','عدد الأسر','المنطقة','ملاحظات'],...c.camps.map(x=>[x.name,x.families??'',x.area||'',x.notes||''])]},
+    {name:'الأصناف',aoa:[['الصنف','الوحدة','الحد الأدنى','الاسم في ملف المخازن'],...c.items.map(x=>[x.name,x.unit,num(x.min),x.stockName||''])]}],'نسخة احتياطية - نظام متابعة المخبز - '+today()+'.xlsx');
+}
+
+/* ---- settings ---- */
+function listEditor(key,cols,opts={}){
+  return {key,cols,opts,rows:clone(C()[key]||[]),
+    html(){return `<div class="tbl"><table><thead><tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}${opts.del?'<th></th>':''}</tr></thead><tbody>${this.rows.map((r,i)=>`<tr data-i="${i}">${cols.map(c=>`<td>${c.t==='bool'?`<input type="checkbox" data-k="${c.k}" ${r[c.k]!==false?'checked':''} aria-label="${c.l}">`:c.t==='sel'?`<select data-k="${c.k}">${c.o.map(o=>`<option ${o===r[c.k]?'selected':''}>${o}</option>`).join('')}</select>`:`<input type="${c.t||'text'}" ${c.t==='number'?'step="any"':''} data-k="${c.k}" value="${esc(r[c.k]??'')}" style="${c.w?'width:'+c.w+'px':''}" aria-label="${c.l}">`}</td>`).join('')}${opts.del?`<td><button class="btn sm ghost" data-rm="${i}" aria-label="حذف">✕</button></td>`:''}</tr>`).join('')}</tbody></table></div>`},
+    read(root){$$('tr[data-i]',root).forEach(tr=>{const r=this.rows[+tr.dataset.i];$$('[data-k]',tr).forEach(inp=>{const c=cols.find(x=>x.k===inp.dataset.k);r[c.k]=c.t==='bool'?inp.checked:c.t==='number'?(inp.value===''?null:num(inp.value)):inp.value.trim()})})}
+  };
+}
+VIEWS.settings={
+  shell(){const c=C(),st=c.settings,pj=c.project;
+    return head('القوائم والإعدادات','الأصناف والمخيمات والعاملون وبيانات المشروع. التغييرات تظهر فوراً لكل المستخدمين.','')+
+    (S.owner?`<div class="card"><h2>المستخدمون والصلاحيات</h2><div id="users"></div><p class="note">شارك رابط هذه الصفحة مع الشخص (بصلاحية محرر Editor من زر المشاركة)، ثم يفتحها ويرسل طلب الدخول فيظهر هنا للموافقة. «مسئولة العاملات» ترى صفحة الحضور وكشوف الحضور فقط.</p></div>`:'')+
+    `<div id="live"></div>
+    <div class="card"><h2>بيانات المشروع والكشوف</h2><div class="form">
+    <label class="f wide">اسم البرنامج (عربي، يظهر في التقارير)<input type="text" id="c-tar" value="${esc(pj.titleAr)}"></label>
+    <label class="f wide">Project Name (English)<input type="text" id="c-name" value="${esc(pj.name)}"></label>
+    <label class="f">Project Code<input type="text" id="c-code" value="${esc(pj.code)}"></label><label class="f">اسم المخبز<input type="text" id="c-bak" value="${esc(pj.bakery)}"></label><label class="f">Bakery name (English)<input type="text" id="c-bake" value="${esc(pj.bakeryEn)}"></label>
+    <label class="f">وقت الحضور الافتراضي<input type="time" id="c-in" value="${esc(st.defaultIn)}"></label><label class="f">وقت الانصراف الافتراضي<input type="time" id="c-out" value="${esc(st.defaultOut)}"></label>
+    <label class="f">هل تُدفع أيام الإجازة؟<select id="c-pl"><option value="0">لا</option><option value="1" ${st.paidLeave?'selected':''}>نعم</option></select></label></div>
+    <h2 style="margin-top:16px">الموقّعون العامّون <small>يُستخدمون في أي تقرير لم تحدد له موقّعين خاصين</small></h2><div class="form">${(st.signatures||[]).map((s,i)=>`<label class="f">المسمى ${i+1}<input type="text" data-sig="${i}" data-f="title" value="${esc(s.title)}"></label><label class="f">الاسم ${i+1}<input type="text" data-sig="${i}" data-f="name" value="${esc(s.name)}"></label>`).join('')}</div>
+    <h2 style="margin-top:16px">أصناف تظهر في صفحة الإنتاج</h2><div class="tools">${c.items.map(i=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-pi="${i.id}" ${(st.prodItems||[]).includes(i.id)?'checked':''}>${esc(i.name)}</label>`).join('')}</div>
+    <div class="actions"><button class="btn pri" id="c-save">حفظ الإعدادات</button></div></div>
+    <div class="card"><h2>قائمة الموقّعين <small>تظهر كاقتراحات عند اختيار الموقّعين في التقارير</small></h2><div id="ed-s"></div><div class="actions"><button class="btn sm" data-add="s">+ موقّع</button><button class="btn pri" data-save="s">حفظ القائمة</button></div></div>
+    <div class="card"><h2>العاملون <small>ألغِ «نشط» بدل الحذف حتى تبقى سجلاتهم</small></h2><div id="ed-w"></div><div class="actions"><button class="btn sm" data-add="w">+ عامل</button><button class="btn pri" data-save="w">حفظ العاملين</button></div></div>
+    <div class="card"><h2>المخيمات والجهات المستفيدة</h2><div id="ed-c"></div><div class="actions"><button class="btn sm" data-add="c">+ مخيم</button><button class="btn pri" data-save="c">حفظ المخيمات</button></div></div>
+    <div class="card"><h2>الأصناف</h2><div id="ed-i"></div><div class="actions"><button class="btn sm" data-add="i">+ صنف</button><button class="btn pri" data-save="i">حفظ الأصناف</button></div></div>
+    <div class="card"><h2>قاموس الترجمة للتقارير الإنجليزية <small>للنصوص التي تُكتب بالعربية في الإدخال، مثل أسماء الموردين وأسباب التوقف</small></h2><div id="ed-g"></div><div class="actions"><button class="btn sm" data-add="g">+ نص</button><button class="btn pri" data-save="g">حفظ القاموس</button></div><p class="note">عند طباعة أي تقرير بالإنجليزية، يُستبدل كل نص يطابق العمود الأول تماماً بترجمته. أسماء الأصناف والمخيمات والعاملين تُترجم من حقول «الاسم بالإنجليزية» في جداولها.</p></div>`},
+  bind(){
+    const E={w:listEditor('workers',[{k:'name',l:'الاسم',w:200},{k:'nameEn',l:'الاسم بالإنجليزية (للكشوف)',w:220},{k:'nid',l:'رقم الهوية',w:110},{k:'mobile',l:'الجوال',w:110},{k:'job',l:'الوظيفة',w:100},{k:'wage',l:'الأجر اليومي ($)',t:'number',w:70},{k:'contractNo',l:'رقم العقد',w:140},{k:'contractDate',l:'تاريخ العقد',t:'date'},{k:'contractEnd',l:'انتهاء العقد',t:'date'},{k:'members',l:'عدد الأفراد',t:'number',w:60},{k:'social',l:'الحالة الاجتماعية',w:140},{k:'active',l:'نشط',t:'bool'}]),
+      c:listEditor('camps',[{k:'name',l:'المخيم / الجهة',w:180},{k:'nameEn',l:'الاسم بالإنجليزية',w:180},{k:'families',l:'عدد الأسر',t:'number',w:80},{k:'area',l:'المنطقة',w:140},{k:'notes',l:'ملاحظات',w:220}],{del:true}),
+      s:Object.assign(listEditor('signers',[{k:'title',l:'المسمى الوظيفي',w:220},{k:'name',l:'الاسم',w:240}],{del:true}),{rows:clone(signerRoster())}),
+      i:listEditor('items',[{k:'name',l:'الصنف',w:170},{k:'nameEn',l:'الاسم بالإنجليزية',w:170},{k:'unit',l:'الوحدة',w:80},{k:'unitEn',l:'الوحدة بالإنجليزية',w:70},{k:'min',l:'الحد الأدنى للتنبيه',t:'number',w:80},{k:'stockName',l:'الاسم في ملف المخازن',w:150}]),
+      g:listEditor('glossary',[{k:'name',l:'النص بالعربية (كما يُكتب في الإدخال)',w:300},{k:'en',l:'الترجمة الإنجليزية',w:300}],{del:true})};
+    const draw=k=>{const el=$('#ed-'+k);el.innerHTML=E[k].html();$$('[data-rm]',el).forEach(b=>b.onclick=()=>{E[k].read(el);E[k].rows.splice(+b.dataset.rm,1);draw(k)})};
+    ['w','c','i','s','g'].forEach(draw);
+    $$('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;E[k].read($('#ed-'+k));E[k].rows.push(k==='w'?{id:'w'+uid8(),name:'',wage:22,active:true}:k==='i'?{id:'i'+uid8(),name:'',unit:'',min:0}:k==='s'?{title:'',name:''}:k==='g'?{name:'',en:''}:{name:''});draw(k)});
+    $$('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save;E[k].read($('#ed-'+k));const rows=E[k].rows.filter(r=>r.name);const c=clone(S.cfg);if(k==='s')c.settings.signers=rows;else c[E[k].key]=rows;if(await save('cfg/main',c))toast('تم الحفظ')});
+    $('#c-save').onclick=async()=>{const c=clone(S.cfg);Object.assign(c.project,{titleAr:$('#c-tar').value,name:$('#c-name').value,code:$('#c-code').value,bakery:$('#c-bak').value,bakeryEn:$('#c-bake').value});
+      Object.assign(c.settings,{defaultIn:$('#c-in').value,defaultOut:$('#c-out').value,paidLeave:$('#c-pl').value==='1',prodItems:$$('[data-pi]').filter(x=>x.checked).map(x=>x.dataset.pi)});
+      $$('[data-sig]').forEach(x=>c.settings.signatures[+x.dataset.sig][x.dataset.f]=x.value);
+      if(await save('cfg/main',c))toast('تم حفظ الإعدادات')};
+    this.users();
+  },
+  busy:()=>true,
+  live(){return ''},
+  async users(){
+    const el=$('#users');if(!el)return;const mem=S.roles.members||{};const ids=[...new Set([...Object.keys(mem),...S.access.map(a=>a.id)])];
+    let ps={};try{ps=ids.length&&S.user?await S.user.profiles(ids):{}}catch(e){}
+    const nm=id=>(ps[id]&&ps[id].name)||'مستخدم';
+    const rl=r=>r==='admin'?'إدارة المخبز':'مسئولة العاملات';
+    const pend=S.access.filter(a=>!mem[a.id]);
+    el.innerHTML=`<div class="tbl"><table><thead><tr><th>المستخدم</th><th>الصفة</th><th></th></tr></thead><tbody>
+    <tr><td>أنت</td><td><span class="role">مدير النظام</span></td><td></td></tr>
+    ${pend.map(a=>`<tr><td>${esc(nm(a.id))} <span class="pill p-warn">طلب جديد</span></td><td>طلب: ${rl(a.want)}</td><td><button class="btn sm pri" data-ok="${a.id}" data-r="att">مسئولة العاملات</button> <button class="btn sm" data-ok="${a.id}" data-r="admin">إدارة المخبز</button> <button class="btn sm ghost" data-no="${a.id}">رفض</button></td></tr>`).join('')}
+    ${Object.entries(mem).map(([id,r])=>`<tr><td>${esc(nm(id))}</td><td><span class="role">${rl(r)}</span></td><td><button class="btn sm danger" data-arm data-rmu="${id}">إلغاء الصلاحية</button></td></tr>`).join('')}</tbody></table></div>`;
+    bindArm(el);
+    $$('[data-ok]',el).forEach(b=>b.onclick=async()=>{const m=clone(S.roles);m.members=m.members||{};m.members[b.dataset.ok]=b.dataset.r;if(await save('cfg/roles',m)){try{await S.db.doc('access/'+b.dataset.ok).delete()}catch(e){}toast('تمت الموافقة')}});
+    $$('[data-no]',el).forEach(b=>b.onclick=async()=>{try{await S.db.doc('access/'+b.dataset.no).delete();toast('تم رفض الطلب')}catch(e){toast('تعذر الحذف')}});
+    $$('[data-rmu]',el).forEach(b=>b.onclick=async()=>{const m=clone(S.roles);delete m.members[b.dataset.rmu];if(await save('cfg/roles',m))toast('تم إلغاء الصلاحية')});
+  }
+};
+// refresh users list when roles/access change
+const _live=liveRender;
+liveRender=function(f){_live(f);if(S.view==='settings'&&S.owner&&$('#users'))VIEWS.settings.users()};
+
+boot().catch(e=>{console.error(e);fatal('حدث خطأ أثناء التحميل. أعد فتح الصفحة.')});
+})();
+</script>
+
+</body></html>
