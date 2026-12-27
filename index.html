@@ -88,6 +88,14 @@ td input,td select{padding:4px 6px;font-size:13px}
 .p-warn{background:var(--warn-soft);color:var(--warn)}
 .p-bad{background:var(--bad-soft);color:var(--bad)}
 .p-mut{background:var(--sunk);color:var(--muted)}
+.attsheet td.nc{color:#999;background:#f3f3f3}
+.wk-list{display:grid;gap:8px}
+.wk{display:grid;grid-template-columns:minmax(160px,2fr) minmax(120px,1.2fr) minmax(150px,1.4fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface)}
+.wk b{display:block}.wk small{color:var(--muted);display:block;font-size:12px}
+.wk .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.wk.off{opacity:.8;background:var(--sunk)}
+.stopbox{border:1px dashed var(--bad);border-radius:var(--r);padding:12px;margin-top:8px;background:var(--bad-soft)}
+@media (max-width:760px){.wk{grid-template-columns:1fr}.wk .acts{justify-content:flex-start}}
 .mk{display:inline-flex;width:24px;height:22px;align-items:center;justify-content:center;border-radius:5px;font-weight:700;font-size:12.5px}
 .mk-ح{background:var(--ok-soft);color:var(--ok)}
 .mk-غ{background:var(--bad-soft);color:var(--bad)}
@@ -284,7 +292,11 @@ try{const v=localStorage.getItem('bk_view');if(v)S.view=v}catch(e){}
 const C=()=>S.cfg||{items:[],camps:[],workers:[],plan:{rows:[]},settings:{},project:{}};
 const item=id=>C().items.find(i=>i.id===id)||{name:id,unit:''};
 const workersAll=()=>C().workers||[];
-const workersActive=()=>workersAll().filter(w=>w.active!==false);
+const wLast=w=>[w.stopDate,w.contractEnd].filter(Boolean).sort()[0]||'';
+const wLegacyOff=w=>w.active===false&&!w.stopDate;
+const onContract=(w,d)=>!wLegacyOff(w)&&(!w.contractDate||w.contractDate<=d)&&(!wLast(w)||wLast(w)>=d);
+const inMonth=(w,m)=>!wLegacyOff(w)&&(!w.contractDate||w.contractDate<=m+'-31')&&(!wLast(w)||wLast(w)>=m+'-01');
+const workersActive=()=>workersAll().filter(w=>onContract(w,today()));
 const prodItems=()=>(C().settings.prodItems||[]).map(item).filter(Boolean);
 
 /* ---- flatten ---- */
@@ -333,21 +345,21 @@ function payroll(m){
   const ad=attDays(m);const wds=new Set(workDates(m));const paidLeave=!!C().settings.paidLeave;const adj=adjOf(m);
   const rows=workersAll().map(w=>{
     let pr=0,ab=0,lv=0,rec=0;
-    Object.entries(ad).forEach(([d,v])=>{const k=(v.m||{})[w.id];if(!k)return;if(k==='ح')pr++;else if(k==='غ')ab++;else if(k==='إ')lv++;if(wds.has(d))rec++});
-    const unrec=Math.max(0,wds.size-rec);
+    const wdw=[...wds].filter(d=>onContract(w,d));Object.entries(ad).forEach(([d,v])=>{const k=(v.m||{})[w.id];if(!k)return;if(k==='ح')pr++;else if(k==='غ')ab++;else if(k==='إ')lv++;if(wds.has(d))rec++});
+    const unrec=Math.max(0,wdw.length-rec);
     const paid=pr+(paidLeave?lv:0);const basic=paid*num(w.wage);
     let bonus=0,ded=0;adj.filter(a=>a.wid===w.id).forEach(a=>{if(a.type==='مكافأة')bonus+=num(a.amount);else ded+=num(a.amount)});
     return {w,pr,ab,lv,unrec,paid,basic,bonus,ded,net:basic+bonus-ded};
-  }).filter(r=>r.w.active!==false||r.pr||r.ab||r.lv);
+  }).filter(r=>inMonth(r.w,m)||r.pr||r.ab||r.lv);
   return {rows,total:rows.reduce((a,r)=>a+r.net,0),workDays:wds.size};
 }
 function attMonth(m){
   const ad=attDays(m),dates=monthDates(m),wds=new Set(workDates(m));const daily={};const tot={ح:0,غ:0,إ:0,unrec:0};
   dates.forEach(d=>daily[d]=Object.values((ad[d]||{}).m||{}).filter(x=>x==='ح').length);
-  const rows=workersAll().filter(w=>Object.values(ad).some(v=>(v.m||{})[w.id])||(w.active!==false&&(!w.contractEnd||w.contractEnd>=m+'-01')&&(!w.contractDate||w.contractDate<=m+'-31'))).map(w=>{
+  const rows=workersAll().filter(w=>Object.values(ad).some(v=>(v.m||{})[w.id])||inMonth(w,m)).map(w=>{
     const marks={},c={ح:0,غ:0,إ:0};let rec=0;
-    dates.forEach(d=>{const k=((ad[d]||{}).m||{})[w.id];if(k){marks[d]=k;c[k]=(c[k]||0)+1;if(wds.has(d))rec++}});
-    const unrec=Math.max(0,wds.size-rec);tot.ح+=c.ح;tot.غ+=c.غ;tot.إ+=c.إ;tot.unrec+=unrec;
+    dates.forEach(d=>{const k=((ad[d]||{}).m||{})[w.id];if(k){marks[d]=k;c[k]=(c[k]||0)+1;if(wds.has(d))rec++}else if(!onContract(w,d))marks[d]='out'});
+    const unrec=Math.max(0,[...wds].filter(d=>onContract(w,d)).length-rec);tot.ح+=c.ح;tot.غ+=c.غ;tot.إ+=c.إ;tot.unrec+=unrec;
     const den=c.ح+c.غ+unrec;return {w,marks,c,unrec,pct:den?c.ح/den:''};
   });
   return {dates,rows,daily,tot,workDays:wds.size};
@@ -445,6 +457,7 @@ const NAV=[
   {id:'att',t:'الحضور والدوام',r:'att'},
   {id:'stock',t:'التوريدات والمخزن',r:'admin'},
   {g:'الخطة والعاملون'},
+  {id:'workers',t:'العاملات',r:'admin'},
   {id:'plan',t:'خطة التوزيع',r:'admin'},
   {id:'pay',t:'الرواتب والمستحقات',r:'admin'},
   {g:'التقارير'},
@@ -618,7 +631,7 @@ VIEWS.att={
     const d=this.date;const ex=attDays(d.slice(0,7))[d];const st=C().settings;
     const marks=ex?clone(ex.m):{};const times=ex?clone(ex.t||{}):{};
     $('#af-title').innerHTML=`حضور يوم ${dayAr(d)} ${dmy(d)} ${ex?'<span class="pill p-ok">مسجل</span>':'<span class="pill p-mut">غير مسجل</span>'}`;
-    const ws=workersActive().filter(w=>(!w.contractDate||w.contractDate<=d)&&(!w.contractEnd||w.contractEnd>=d)||marks[w.id]);
+    const ws=workersAll().filter(w=>onContract(w,d)||marks[w.id]);
     $('#aform').innerHTML=`<div class="form" style="margin-bottom:12px"><label class="f">التاريخ<input type="date" id="a-date" value="${d}"></label>
     <label class="f">وقت الحضور الموحد<input type="time" id="a-ui" value="${esc(ex&&ex.ui||st.defaultIn||'05:00')}"></label><label class="f">وقت الانصراف الموحد<input type="time" id="a-uo" value="${esc(ex&&ex.uo||st.defaultOut||'12:00')}"></label>
     <div class="tools"><button class="btn sm" id="a-all">الكل حاضر</button><button class="btn sm" id="a-apply">تطبيق الوقت الموحد</button></div></div>
@@ -643,7 +656,7 @@ VIEWS.att={
     };
   },
   live(){
-    const m=S.month,ad=attDays(m),dates=monthDates(m);const ws=workersAll().filter(w=>w.active!==false||Object.values(ad).some(v=>(v.m||{})[w.id]));
+    const m=S.month,ad=attDays(m),dates=monthDates(m);const ws=workersAll().filter(w=>inMonth(w,m)||Object.values(ad).some(v=>(v.m||{})[w.id]));
     const wds=new Set(workDates(m));
     const head1=dates.map(d=>`<th class="n" title="${dayAr(d)}" style="padding:4px 2px;text-align:center;${wd(d)===5?'opacity:.45':''}">${+d.slice(8)}</th>`).join('');
     const body=ws.map(w=>{let c={ح:0,غ:0,إ:0};const cells=dates.map(d=>{const k=((ad[d]||{}).m||{})[w.id];if(k)c[k]++;const miss=!k&&wds.has(d);return `<td style="padding:3px 2px;text-align:center">${k?`<span class="mk mk-${k}">${k}</span>`:(miss?'<span class="mk" style="color:var(--bad)" title="يوم عمل غير مسجل">·</span>':'')}</td>`}).join('');
@@ -899,7 +912,7 @@ const RPT={
       :`<div style="text-align:center;font-size:12px"><b>اسم المشروع:</b> ${esc(P().titleAr||P().name)}<br><b>رمز المشروع:</b> ${esc(P().code)}</div><h3 style="margin-top:8px">كشف حضور ومستحقات عمال المخبز</h3><div class="sub">${esc(bakN())} · ${monthAr(S.month)}</div>`;
     return `<div class="sheet">${top}
     <table><thead><tr><th>${NO()}</th><th>${T('الاسم','Name')}</th><th>${T('رقم الهوية','ID')}</th><th>${T('رقم الجوال','Mobile No.')}</th><th>${T('رقم العقد','Contract No.')}</th><th>${T('تاريخ العقد','Contract Date')}</th><th>${T('تاريخ انتهاء العقد','End Date')}</th><th>${T('أيام الحضور','Attendance Days')}</th><th>${T('الأجر اليومي ($)','Daily Wage ($)')}</th><th>${T('الإجمالي ($)','Total ($)')}</th></tr></thead><tbody>
-    ${p.rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:start">${esc(wN(r.w))}</td><td>${esc(r.w.nid)}</td><td>${esc(r.w.mobile)}</td><td>${esc(r.w.contractNo)}</td><td>${cd(r.w.contractDate)}</td><td>${cd(r.w.contractEnd)}</td><td>${r.paid}</td><td>${fmt2(r.w.wage)}</td><td>${fmt(r.basic,2)}</td></tr>`).join('')}</tbody>
+    ${p.rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:start">${esc(wN(r.w))}</td><td>${esc(r.w.nid)}</td><td>${esc(r.w.mobile)}</td><td>${esc(r.w.contractNo)}</td><td>${cd(r.w.contractDate)}</td><td>${cd(wLast(r.w))}</td><td>${r.paid}</td><td>${fmt2(r.w.wage)}</td><td>${fmt(r.basic,2)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="9" style="text-align:end">${T('الإجمالي ($)','Total ($)')}</td><td>${fmt(p.rows.reduce((a,r)=>a+r.basic,0),2)}</td></tr></tfoot></table>${sigs()}</div>`;
   },
   sheetsig(){return RPT.sheets(true)},
@@ -910,7 +923,7 @@ const RPT={
     return ws.map((w,wi)=>{const ds=Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');
       return `<div class="sheet ${wi?'pb':''}"><h3>${T('كشف الحضور اليومي','Daily Attendance Sheet')}</h3>
       <table class="hrhead" style="margin-top:8px"><tr><th style="width:22%">${T('الاسم','Name')}</th><td colspan="2">${esc(wN(w))}</td><th>${T('رقم الهوية','ID No.')}</th><td>${esc(w.nid)}</td></tr>
-      <tr><th rowspan="2">${T('بيانات العقد','Contract Details')}</th><th>${T('رقم العقد','Contract No.')}</th><th>${T('تاريخ العقد','Contract Date')}</th><th colspan="2">${T('تاريخ انتهاء العقد','Contract End Date')}</th></tr><tr><td>${esc(w.contractNo)}</td><td>${cd(w.contractDate)}</td><td colspan="2">${cd(w.contractEnd)}</td></tr>
+      <tr><th rowspan="2">${T('بيانات العقد','Contract Details')}</th><th>${T('رقم العقد','Contract No.')}</th><th>${T('تاريخ العقد','Contract Date')}</th><th colspan="2">${T('تاريخ انتهاء العقد','Contract End Date')}</th></tr><tr><td>${esc(w.contractNo)}</td><td>${cd(w.contractDate)}</td><td colspan="2">${cd(wLast(w))}</td></tr>
       <tr><th rowspan="2">${T('بيانات المشروع','Project Details')}</th><td colspan="4" style="text-align:center">${esc(EN?P().name:(P().titleAr||P().name))}</td></tr><tr><td colspan="4" style="text-align:center">${esc(P().code)}</td></tr></table>
       <table class="${sg?'sgrows':''}" style="margin-top:12px"><thead><tr><th>${NO()}</th><th>${T('اليوم','Day')}</th><th>${T('التاريخ','Date')}</th><th>${T('وقت الحضور','Check in Time')}</th>${sg?`<th style="width:18%">${T('التوقيع','Signature')}</th>`:''}<th>${T('وقت الانصراف','Check Out Time')}</th>${sg?`<th style="width:18%">${T('التوقيع','Signature')}</th>`:''}</tr></thead><tbody>
       ${ds.map((d,i)=>{const day=ad[d];const t=(day.t||{})[w.id]||{};return `<tr><td>${i+1}</td><td>${dayN(d)}</td><td>${dmy(d)}</td><td>${tmN(t.i||day.ui||st.defaultIn)}</td>${sg?'<td></td>':''}<td>${tmN(t.o||day.uo||st.defaultOut)}</td>${sg?'<td></td>':''}</tr>`}).join('')}</tbody>
@@ -925,9 +938,9 @@ const RPT={
     <div class="attinfo"><span>${T('أيام عمل المخبز في الشهر','Bakery working days this month')}: <b>${A.workDays}</b></span><span>${T('عدد العاملات','Number of workers')}: <b>${A.rows.length}</b></span><span>${T('إجمالي أيام الحضور','Total days present')}: <b>${A.tot.ح}</b></span><span>${T('إجمالي أيام الغياب','Total days absent')}: <b>${A.tot.غ}</b></span><span>${T('إجمالي أيام الإجازة','Total leave days')}: <b>${A.tot.إ}</b></span></div>
     <table style="table-layout:fixed"><colgroup><col style="width:20px"><col style="width:${EN?172:145}px"><col style="width:64px">${A.dates.map(()=>`<col style="width:${Math.floor((EN?588:660)/A.dates.length)}px">`).join('')}<col span="5" style="width:${EN?39:30}px"></colgroup><thead><tr><th rowspan="2">${NO()}</th><th rowspan="2">${T('الاسم','Name')}</th><th rowspan="2">${T('رقم الهوية','ID No.')}</th>${A.dates.map(d=>`<th${fri(d)}>${+d.slice(8)}</th>`).join('')}<th rowspan="2">${T('حضور','Present')}</th><th rowspan="2">${T('غياب','Absent')}</th><th rowspan="2">${T('إجازة','Leave')}</th><th rowspan="2">${T('غير مسجل','Not recorded')}</th><th rowspan="2">${T('نسبة الحضور','Att. %')}</th></tr>
     <tr>${A.dates.map(d=>`<th${fri(d)}>${DS[wd(d)]}</th>`).join('')}</tr></thead><tbody>
-    ${A.rows.map((r,i)=>`<tr><td>${i+1}</td><td class="nm">${esc(wN(r.w))}</td><td>${esc(r.w.nid)}</td>${A.dates.map(d=>{const k=r.marks[d]||'';return `<td${wd(d)===5?' class="fri"':k?` class="k-${k}"`:''}>${VX(k)}</td>`}).join('')}<td><b>${r.c.ح}</b></td><td>${r.c.غ}</td><td>${r.c.إ}</td><td>${r.unrec}</td><td>${r.pct===''?'–':fmt(r.pct*100)+'%'}</td></tr>`).join('')}</tbody>
+    ${A.rows.map((r,i)=>`<tr><td>${i+1}</td><td class="nm">${esc(wN(r.w))}</td><td>${esc(r.w.nid)}</td>${A.dates.map(d=>{const k=r.marks[d]||'';if(k==='out')return `<td class="${wd(d)===5?'fri ':''}nc">–</td>`;return `<td${wd(d)===5?' class="fri"':k?` class="k-${k}"`:''}>${VX(k)}</td>`}).join('')}<td><b>${r.c.ح}</b></td><td>${r.c.غ}</td><td>${r.c.إ}</td><td>${r.unrec}</td><td>${r.pct===''?'–':fmt(r.pct*100)+'%'}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="3">${T('عدد الحاضرات','Workers present')}</td>${A.dates.map(d=>`<td${fri(d)}>${A.daily[d]||''}</td>`).join('')}<td>${A.tot.ح}</td><td>${A.tot.غ}</td><td>${A.tot.إ}</td><td>${A.tot.unrec}</td><td></td></tr></tfoot></table>
-    <p style="font-size:10.5px;margin:6px 0 0">${T('ح = حاضر · غ = غائب · إ = إجازة · الأعمدة المظللة أيام الجمعة · «غير مسجل» = يوم عمل للمخبز لم يُسجل فيه حضور العاملة · نسبة الحضور = الحضور ÷ (الحضور + الغياب + غير المسجل)','P = Present · A = Absent · L = Leave · Shaded columns are Fridays · “Not recorded” = a bakery working day with no attendance entry for the worker · Attendance rate = Present ÷ (Present + Absent + Not recorded)')}</p>${sigs()}</div>`;
+    <p style="font-size:10.5px;margin:6px 0 0">${T('ح = حاضر · غ = غائب · إ = إجازة · الأعمدة المظللة أيام الجمعة · «–» = خارج فترة عقد العاملة · «غير مسجل» = يوم عمل للمخبز لم يُسجل فيه حضور العاملة · نسبة الحضور = الحضور ÷ (الحضور + الغياب + غير المسجل)','P = Present · A = Absent · L = Leave · Shaded columns are Fridays · “–” = outside the worker’s contract period · “Not recorded” = a bakery working day with no attendance entry for the worker · Attendance rate = Present ÷ (Present + Absent + Not recorded)')}</p>${sigs()}</div>`;
   },
   prod(){
     const[f,t]=rng();const P=allProd();const ds=Object.keys(P).filter(d=>d>=f&&d<=t).sort(),its=prodItems();const st=rangeStats(f,t);const dsum=ds.reduce((a,d)=>a+distTotal(d),0);
@@ -1187,10 +1200,10 @@ function buildExport(id){
   if(id==='sheets'||id==='sheetsig'){const sg=id==='sheetsig';
     const sh=[{name:T('الحضور','Attendance'),aoa:xlsAtt(m),w:[12,10]},{name:T('أوقات الدوام','Working hours'),aoa:xlsTimes(m),w:[12,10]}];const cd=s=>EN?mdy(s):dmy(s);
     {const ad=attDays(m),st=C().settings;workersAll().forEach((w,i)=>{const ds=Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');if(!ds.length)return;
-      sh.push({name:T('كشف ','Sheet ')+String(i+1).padStart(2,'0'),w:sg?[6,14,14,16,22,16,22]:[6,14,14,16,16],aoa:[[T('كشف الحضور اليومي','Daily Attendance Sheet')],[T('الاسم','Name'),wN(w),'',T('رقم الهوية','ID No.'),w.nid],[T('رقم العقد','Contract No.'),w.contractNo,T('تاريخ العقد','Contract Date'),cd(w.contractDate),T('تاريخ الانتهاء: ','End Date: ')+cd(w.contractEnd)],[T('المشروع','Project'),EN?P().name:(P().titleAr||P().name)],[T('الرمز','Code'),P().code],[],[NO(),T('اليوم','Day'),T('التاريخ','Date'),T('وقت الحضور','Check in Time'),...(sg?[T('التوقيع','Signature')]:[]),T('وقت الانصراف','Check Out Time'),...(sg?[T('التوقيع','Signature')]:[])],...ds.map((d,k)=>{const t=(ad[d].t||{})[w.id]||{};const i=tmN(t.i||ad[d].ui||st.defaultIn),o=tmN(t.o||ad[d].uo||st.defaultOut);return sg?[k+1,dayN(d),dmy(d),i,'',o,'']:[k+1,dayN(d),dmy(d),i,o]}),[T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day'),'','',ds.length],...sigRows()]})})}
+      sh.push({name:T('كشف ','Sheet ')+String(i+1).padStart(2,'0'),w:sg?[6,14,14,16,22,16,22]:[6,14,14,16,16],aoa:[[T('كشف الحضور اليومي','Daily Attendance Sheet')],[T('الاسم','Name'),wN(w),'',T('رقم الهوية','ID No.'),w.nid],[T('رقم العقد','Contract No.'),w.contractNo,T('تاريخ العقد','Contract Date'),cd(w.contractDate),T('تاريخ الانتهاء: ','End Date: ')+cd(wLast(w))],[T('المشروع','Project'),EN?P().name:(P().titleAr||P().name)],[T('الرمز','Code'),P().code],[],[NO(),T('اليوم','Day'),T('التاريخ','Date'),T('وقت الحضور','Check in Time'),...(sg?[T('التوقيع','Signature')]:[]),T('وقت الانصراف','Check Out Time'),...(sg?[T('التوقيع','Signature')]:[])],...ds.map((d,k)=>{const t=(ad[d].t||{})[w.id]||{};const i=tmN(t.i||ad[d].ui||st.defaultIn),o=tmN(t.o||ad[d].uo||st.defaultOut);return sg?[k+1,dayN(d),dmy(d),i,'',o,'']:[k+1,dayN(d),dmy(d),i,o]}),[T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day'),'','',ds.length],...sigRows()]})})}
     return writeBook(sh,fname);
   }
-  if(id==='payment'){const p=payroll(m);const cd=s=>EN?mdy(s):dmy(s);return writeBook([{name:T('الحضور والمستحقات','Attendance & Payment'),w:[4,34,12,12,16,13,13,10,10,10],aoa:[[T('اسم المشروع: ','Project Name: ')+(EN?P().name:(P().titleAr||P().name))],[T('رمز المشروع: ','Project Code: ')+P().code],[T('كشف حضور ومستحقات عمال المخبز','Bakery Workers Attendance & Payment Table')],[EN?monthEn(m):ma],[],[NO(),T('الاسم','Name'),T('رقم الهوية','ID'),T('رقم الجوال','Mobile No.'),T('رقم العقد','Contract No.'),T('تاريخ العقد','Contract Date'),T('تاريخ انتهاء العقد','End Date'),T('أيام الحضور','Attendance Days'),T('الأجر اليومي ($)','Daily Wage ($)'),T('الإجمالي ($)','Total ($)')],...p.rows.map((r,i)=>[i+1,wN(r.w),r.w.nid,r.w.mobile,r.w.contractNo,cd(r.w.contractDate),cd(r.w.contractEnd),r.paid,num(r.w.wage),r.basic]),['','','','','','','','',T('الإجمالي ($)','Total ($)'),p.rows.reduce((a,r)=>a+r.basic,0)],...sigRows()]},{name:T('المستحقات','Payroll details'),aoa:xlsPay(m),w:[4,30,12]}],fname)}
+  if(id==='payment'){const p=payroll(m);const cd=s=>EN?mdy(s):dmy(s);return writeBook([{name:T('الحضور والمستحقات','Attendance & Payment'),w:[4,34,12,12,16,13,13,10,10,10],aoa:[[T('اسم المشروع: ','Project Name: ')+(EN?P().name:(P().titleAr||P().name))],[T('رمز المشروع: ','Project Code: ')+P().code],[T('كشف حضور ومستحقات عمال المخبز','Bakery Workers Attendance & Payment Table')],[EN?monthEn(m):ma],[],[NO(),T('الاسم','Name'),T('رقم الهوية','ID'),T('رقم الجوال','Mobile No.'),T('رقم العقد','Contract No.'),T('تاريخ العقد','Contract Date'),T('تاريخ انتهاء العقد','End Date'),T('أيام الحضور','Attendance Days'),T('الأجر اليومي ($)','Daily Wage ($)'),T('الإجمالي ($)','Total ($)')],...p.rows.map((r,i)=>[i+1,wN(r.w),r.w.nid,r.w.mobile,r.w.contractNo,cd(r.w.contractDate),cd(wLast(r.w)),r.paid,num(r.w.wage),r.basic]),['','','','','','','','',T('الإجمالي ($)','Total ($)'),p.rows.reduce((a,r)=>a+r.basic,0)],...sigRows()]},{name:T('المستحقات','Payroll details'),aoa:xlsPay(m),w:[4,30,12]}],fname)}
   if(id==='plan'){const p=C().plan;const last=Object.keys(allProd()).sort().pop()||today();const r=planVsActual(VIEWS.plan.from||p.start,VIEWS.plan.to||p.end||last);
     return writeBook([{name:T('خطة التوزيع','Distribution plan'),aoa:[[T('المخيم / الجهة','Camp / Site'),T('المجموعة','Group'),T('النوع','Type'),T('عدد الأسر','Families'),T('عدد الأفراد','Individuals'),T('ربطات لكل أسرة','Bundles per family'),T('ربطات يوم التوزيع','Bundles per distribution day'),T('ملاحظات','Notes')],...(p.rows||[]).map(x=>[campN(x.camp),VX(x.group),VX(x.type),num(x.families),num(x.persons),num(x.perFamily),planRowQty(x),tr(x.notes||'')])],w:[22,10,20,10,10,14,18,20]},{name:T('المخطط مقابل الفعلي','Planned vs actual'),aoa:[[T('المخيم / الجهة','Camp / Site'),T('عدد الأسر','Families'),T('أيام التوزيع المخططة','Planned distribution days'),T('الربطات المخططة','Planned bundles'),T('الموزعة فعلياً','Actually distributed'),T('الفرق','Variance'),T('نسبة الإنجاز','Achievement rate'),T('مرات الاستلام','Times received')],...r.rows.map(x=>[campN(x.camp),x.families,x.days,x.planned,x.actual,x.actual-x.planned,x.planned?+(x.actual/x.planned).toFixed(3):'',x.times]),[T('توزيع لجهات خارج الخطة','Distribution to sites outside the plan'),'','','',r.other],...sigRows()],w:[24,10,14,14,14,10,12,12]}],fname)}
   if(id==='donor'){const ms=months().filter(x=>x<=m).slice(-6);const st=ms.map(monthStats);const camps=[...new Set(st.flatMap(s=>Object.keys(s.camps)))];const pays=ms.map(payroll);const mh=ms.map(monN);
@@ -1203,7 +1216,7 @@ async function exportAll(){
   const c=C();
   await writeBook([{name:'الإنتاج اليومي',aoa:flat(xlsProd)},{name:'التوزيع',aoa:flat(xlsDist)},{name:'حضور العمال',aoa:flat(xlsAtt)},{name:'أوقات الدوام',aoa:flat(xlsTimes)},{name:'حركة المخزن',aoa:xlsMoves(allMoves())},{name:'رصيد المخزن',aoa:xlsBal()},
     {name:'إضافات وخصومات',aoa:[['الشهر','العامل','النوع','المبلغ','ملاحظات'],...ms.flatMap(m=>adjOf(m).map(a=>[m,(workersAll().find(w=>w.id===a.wid)||{}).name||'',a.type,num(a.amount),a.notes||'']))]},
-    {name:'العاملون',aoa:[['الاسم','الاسم بالإنجليزية','رقم الهوية','الجوال','عدد الأفراد','الحالة الاجتماعية','الوظيفة','الأجر اليومي','رقم العقد','تاريخ العقد','انتهاء العقد','نشط'],...c.workers.map(w=>[w.name,w.nameEn,w.nid,w.mobile,w.members??'',w.social,w.job,num(w.wage),w.contractNo,w.contractDate,w.contractEnd,w.active===false?'لا':'نعم'])]},
+    {name:'العاملون',aoa:[['الاسم','الاسم بالإنجليزية','رقم الهوية','الجوال','عدد الأفراد','الحالة الاجتماعية','الوظيفة','الأجر اليومي','رقم العقد','تاريخ العقد','انتهاء العقد','نشط','آخر يوم عمل (إيقاف)','سبب الإيقاف'],...c.workers.map(w=>[w.name,w.nameEn,w.nid,w.mobile,w.members??'',w.social,w.job,num(w.wage),w.contractNo,w.contractDate,w.contractEnd,onContract(w,today())?'نعم':'لا',w.stopDate||'',w.stopReason||''])]},
     {name:'المخيمات',aoa:[['المخيم / الجهة','عدد الأسر','المنطقة','ملاحظات'],...c.camps.map(x=>[x.name,x.families??'',x.area||'',x.notes||''])]},
     {name:'الأصناف',aoa:[['الصنف','الوحدة','الحد الأدنى','الاسم في ملف المخازن'],...c.items.map(x=>[x.name,x.unit,num(x.min),x.stockName||''])]}],'نسخة احتياطية - نظام متابعة المخبز - '+today()+'.xlsx');
 }
@@ -1215,6 +1228,75 @@ function listEditor(key,cols,opts={}){
     read(root){$$('tr[data-i]',root).forEach(tr=>{const r=this.rows[+tr.dataset.i];$$('[data-k]',tr).forEach(inp=>{const c=cols.find(x=>x.k===inp.dataset.k);r[c.k]=c.t==='bool'?inp.checked:c.t==='number'?(inp.value===''?null:num(inp.value)):inp.value.trim()})})}
   };
 }
+/* ---- workers ---- */
+const STOP_REASONS=['استقالة','انتهاء العقد','فصل','أخرى'];
+const wStatus=w=>{const t=today();if(wLegacyOff(w))return {k:'off',t:'غير نشطة',c:'p-mut'};
+  if(w.contractDate&&w.contractDate>t)return {k:'soon',t:'تبدأ '+dmy(w.contractDate),c:'p-warn'};
+  if(w.stopDate&&w.stopDate<t||(!w.stopDate&&w.contractEnd&&w.contractEnd<t))return {k:'off',t:w.stopDate?'أُوقف العقد '+dmy(w.stopDate):'انتهى العقد '+dmy(w.contractEnd),c:'p-bad'};
+  if(w.stopDate)return {k:'on',t:'آخر يوم '+dmy(w.stopDate),c:'p-warn'};
+  return {k:'on',t:'على رأس العمل',c:'p-ok'}};
+VIEWS.workers={
+  edit:null,stop:null,
+  shell(){return head('العاملات','أضيفي عاملة جديدة، عدّلي بياناتها، أو أوقفي عقدها. كشوف الحضور تعرض كل عاملة في الأيام التي كانت فيها على العقد فقط.',`<button class="btn pri" id="wk-new">+ عاملة جديدة</button>`)+`<div id="wk-form"></div><div id="live"></div>`},
+  bind(){$('#wk-new').onclick=()=>{this.stop=null;this.edit={id:'w'+uid8(),name:'',wage:num((workersActive()[0]||{}).wage)||22,contractDate:today(),active:true,_new:true};this.form()};this.form()},
+  busy(){return !!(this.edit||this.stop)},
+  form(){
+    const el=$('#wk-form');if(!el)return;const w=this.edit;
+    if(!w){el.innerHTML='';return}
+    const former=workersAll().filter(x=>x.id!==w.id&&wStatus(x).k==='off');
+    const F=(k,l,t='text',x='')=>`<label class="f ${x}">${l}<input type="${t}" ${t==='number'?'step="any" min="0"':''} data-wf="${k}" value="${esc(w[k]??'')}"></label>`;
+    el.innerHTML=`<div class="card"><h2>${w._new?'إضافة عاملة جديدة':'تعديل بيانات: '+esc(w.name)}</h2><div class="form">
+    ${F('name','الاسم الرباعي *','text','wide')}${F('nameEn','الاسم بالإنجليزية (للكشوف)','text','wide')}
+    ${F('nid','رقم الهوية')}${F('mobile','رقم الجوال')}${F('job','الوظيفة')}${F('wage','الأجر اليومي ($)','number')}
+    ${F('contractNo','رقم العقد')}${F('contractDate','تاريخ بداية العقد *','date')}${F('contractEnd','تاريخ انتهاء العقد','date')}
+    ${F('members','عدد أفراد الأسرة','number')}${F('social','الحالة الاجتماعية')}
+    ${former.length?`<label class="f">بديلة عن<select data-wf="replaces"><option value=""></option>${former.map(x=>`<option value="${x.id}" ${w.replaces===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}
+    ${F('notes','ملاحظات','text','wide')}</div>
+    <div class="actions"><button class="btn pri" id="wf-save">${w._new?'إضافة العاملة':'حفظ التعديل'}</button><button class="btn ghost" id="wf-cancel">إلغاء</button></div></div>`;
+    $('#wf-cancel').onclick=()=>{this.edit=null;this.form();liveRender(true)};
+    $('#wf-save').onclick=async()=>{
+      const o=clone(w);$$('[data-wf]',el).forEach(i=>{const k=i.dataset.wf;let v=i.value.trim();if(i.type==='number')v=v===''?'':num(v);if(v===''&&k!=='name')delete o[k];else o[k]=v});
+      if(!o.name)return toast('اكتبي اسم العاملة');if(!o.contractDate)return toast('حدّدي تاريخ بداية العقد');
+      if(o.contractEnd&&o.contractEnd<o.contractDate)return toast('تاريخ الانتهاء قبل تاريخ البداية');
+      const isNew=o._new;delete o._new;const c=clone(S.cfg);c.workers=c.workers||[];const i=c.workers.findIndex(x=>x.id===o.id);if(i>=0)c.workers[i]=o;else c.workers.push(o);
+      if(await save('cfg/main',c)){toast(isNew?'تمت إضافة '+o.name:'تم حفظ بيانات '+o.name);this.edit=null;this.form();liveRender(true)}};
+    el.scrollIntoView({behavior:'smooth',block:'start'});
+  },
+  live(){
+    const ws=workersAll();const on=ws.filter(w=>wStatus(w).k!=='off'),off=ws.filter(w=>wStatus(w).k==='off');
+    const ad=attDays(S.month||today().slice(0,7));
+    const days=w=>Object.values(S.att||{}).reduce((a,doc)=>a+Object.values((doc&&doc.days)||{}).filter(v=>(v.m||{})[w.id]==='ح').length,0);
+    const nm=id=>(ws.find(x=>x.id===id)||{}).name||'';
+    const card=w=>{const s=wStatus(w);const st=this.stop&&this.stop.id===w.id;
+      return `<div class="wk ${s.k==='off'?'off':''}"><div><b>${esc(w.name)}</b><small>${esc(w.nameEn||'')}${w.nid?' · هوية '+esc(w.nid):''}${w.mobile?' · '+esc(w.mobile):''}</small></div>
+      <div><small>عقد ${esc(w.contractNo||'—')}</small><small>${dmy(w.contractDate)||'—'} ← ${dmy(w.contractEnd)||'مفتوح'}</small></div>
+      <div><span class="pill ${s.c}">${s.t}</span>${w.stopReason?`<small>${esc(w.stopReason)}${w.stopNote?' · '+esc(w.stopNote):''}</small>`:''}${w.replaces?`<small>بديلة عن ${esc(nm(w.replaces))}</small>`:''}<small>أيام الحضور المسجلة: ${days(w)}</small></div>
+      <div class="acts"><button class="btn sm" data-wedit="${w.id}">تعديل</button>${w.stopDate||wLegacyOff(w)?`<button class="btn sm" data-wre="${w.id}">إعادة تفعيل العقد</button>`:`<button class="btn sm danger" data-wstop="${w.id}">إيقاف العقد</button>`}</div></div>
+      ${st?`<div class="stopbox"><b>إيقاف عقد ${esc(w.name)}</b><div class="form" style="margin-top:8px"><label class="f">آخر يوم عمل<input type="date" id="ws-date" value="${this.stop.date}" min="${w.contractDate||''}"></label><label class="f">السبب<select id="ws-reason">${STOP_REASONS.map(r=>`<option>${r}</option>`).join('')}</select></label><label class="f wide">ملاحظة<input type="text" id="ws-note"></label></div>
+      <p class="note" style="margin:6px 0">تبقى سجلات حضورها ورواتبها كما هي، وتظهر في كشوف الأشهر التي عملت فيها حتى آخر يوم عمل فقط، ولا تظهر في الأشهر التالية.</p>
+      <div class="actions"><button class="btn pri" id="ws-ok">تأكيد إيقاف العقد</button><button class="btn ghost" id="ws-cancel">إلغاء</button></div></div>`:''}`};
+    return `<div class="kpis" style="margin-bottom:12px"><div class="kpi"><span>على رأس العمل</span><b>${on.length}</b></div><div class="kpi"><span>عقود موقوفة أو منتهية</span><b>${off.length}</b></div><div class="kpi"><span>في كشف ${monthAr(S.month||today().slice(0,7))}</span><b>${ws.filter(w=>inMonth(w,S.month||today().slice(0,7))||Object.values(ad).some(v=>(v.m||{})[w.id])).length}</b></div></div>
+    <div class="card"><h2>العاملات الحاليات <small>${on.length}</small></h2>${on.length?`<div class="wk-list">${on.map(card).join('')}</div>`:'<div class="empty">لا توجد عاملات على رأس العمل. أضيفي عاملة جديدة.</div>'}</div>
+    ${off.length?`<div class="card"><h2>عقود موقوفة أو منتهية <small>${off.length}</small></h2><div class="wk-list">${off.map(card).join('')}</div></div>`:''}`;
+  },
+  bindLive(){
+    const ws=workersAll();
+    $$('[data-wedit]').forEach(b=>b.onclick=()=>{this.stop=null;this.edit=clone(ws.find(w=>w.id===b.dataset.wedit));this.form();liveRender(true)});
+    $$('[data-wstop]').forEach(b=>b.onclick=()=>{this.stop={id:b.dataset.wstop,date:today()};liveRender(true)});
+    $$('[data-wre]').forEach(b=>b.onclick=async()=>{const c=clone(S.cfg);const w=c.workers.find(x=>x.id===b.dataset.wre);if(!w)return;
+      if(w.contractEnd&&w.contractEnd<today())return toast('عقدها منتهٍ في '+dmy(w.contractEnd)+'. عدّلي تاريخ انتهاء العقد أولاً من زر «تعديل».');
+      delete w.stopDate;delete w.stopReason;delete w.stopNote;w.active=true;if(await save('cfg/main',c))toast('أُعيد تفعيل عقد '+w.name)});
+    if(this.stop){
+      $('#ws-cancel').onclick=()=>{this.stop=null;liveRender(true)};
+      $('#ws-ok').onclick=async()=>{const d=$('#ws-date').value;if(!d)return toast('حدّدي آخر يوم عمل');
+        const c=clone(S.cfg);const w=c.workers.find(x=>x.id===this.stop.id);if(!w)return;
+        if(w.contractDate&&d<w.contractDate)return toast('آخر يوم عمل قبل بداية العقد');
+        w.stopDate=d;w.stopReason=$('#ws-reason').value;const n=$('#ws-note').value.trim();if(n)w.stopNote=n;else delete w.stopNote;w.active=false;
+        if(await save('cfg/main',c)){toast('تم إيقاف عقد '+w.name+' اعتباراً من بعد '+dmy(d));this.stop=null;liveRender(true)}};
+    }
+  }
+};
+
 VIEWS.settings={
   shell(){const c=C(),st=c.settings,pj=c.project;
     return head('القوائم والإعدادات','الأصناف والمخيمات والعاملون وبيانات المشروع. التغييرات تظهر فوراً لكل المستخدمين.','')+
@@ -1230,18 +1312,18 @@ VIEWS.settings={
     <h2 style="margin-top:16px">أصناف تظهر في صفحة الإنتاج</h2><div class="tools">${c.items.map(i=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-pi="${i.id}" ${(st.prodItems||[]).includes(i.id)?'checked':''}>${esc(i.name)}</label>`).join('')}</div>
     <div class="actions"><button class="btn pri" id="c-save">حفظ الإعدادات</button></div></div>
     <div class="card"><h2>قائمة الموقّعين <small>تظهر كاقتراحات عند اختيار الموقّعين في التقارير</small></h2><div id="ed-s"></div><div class="actions"><button class="btn sm" data-add="s">+ موقّع</button><button class="btn pri" data-save="s">حفظ القائمة</button></div></div>
-    <div class="card"><h2>العاملون <small>ألغِ «نشط» بدل الحذف حتى تبقى سجلاتهم</small></h2><div id="ed-w"></div><div class="actions"><button class="btn sm" data-add="w">+ عامل</button><button class="btn pri" data-save="w">حفظ العاملين</button></div></div>
+    <div class="card"><h2>العاملات</h2><p class="note" style="margin:0 0 8px">إضافة العاملات وتعديل بياناتهن وإيقاف العقود أصبحت في صفحة مستقلة.</p><button class="btn" data-nav-go="workers">فتح صفحة العاملات</button></div>
     <div class="card"><h2>المخيمات والجهات المستفيدة</h2><div id="ed-c"></div><div class="actions"><button class="btn sm" data-add="c">+ مخيم</button><button class="btn pri" data-save="c">حفظ المخيمات</button></div></div>
     <div class="card"><h2>الأصناف</h2><div id="ed-i"></div><div class="actions"><button class="btn sm" data-add="i">+ صنف</button><button class="btn pri" data-save="i">حفظ الأصناف</button></div></div>
     <div class="card"><h2>قاموس الترجمة للتقارير الإنجليزية <small>للنصوص التي تُكتب بالعربية في الإدخال، مثل أسماء الموردين وأسباب التوقف</small></h2><div id="ed-g"></div><div class="actions"><button class="btn sm" data-add="g">+ نص</button><button class="btn pri" data-save="g">حفظ القاموس</button></div><p class="note">عند طباعة أي تقرير بالإنجليزية، يُستبدل كل نص يطابق العمود الأول تماماً بترجمته. أسماء الأصناف والمخيمات والعاملين تُترجم من حقول «الاسم بالإنجليزية» في جداولها.</p></div>`},
   bind(){
-    const E={w:listEditor('workers',[{k:'name',l:'الاسم',w:200},{k:'nameEn',l:'الاسم بالإنجليزية (للكشوف)',w:220},{k:'nid',l:'رقم الهوية',w:110},{k:'mobile',l:'الجوال',w:110},{k:'job',l:'الوظيفة',w:100},{k:'wage',l:'الأجر اليومي ($)',t:'number',w:70},{k:'contractNo',l:'رقم العقد',w:140},{k:'contractDate',l:'تاريخ العقد',t:'date'},{k:'contractEnd',l:'انتهاء العقد',t:'date'},{k:'members',l:'عدد الأفراد',t:'number',w:60},{k:'social',l:'الحالة الاجتماعية',w:140},{k:'active',l:'نشط',t:'bool'}]),
+    const E={_w:listEditor('workers',[{k:'name',l:'الاسم',w:200},{k:'nameEn',l:'الاسم بالإنجليزية (للكشوف)',w:220},{k:'nid',l:'رقم الهوية',w:110},{k:'mobile',l:'الجوال',w:110},{k:'job',l:'الوظيفة',w:100},{k:'wage',l:'الأجر اليومي ($)',t:'number',w:70},{k:'contractNo',l:'رقم العقد',w:140},{k:'contractDate',l:'تاريخ العقد',t:'date'},{k:'contractEnd',l:'انتهاء العقد',t:'date'},{k:'members',l:'عدد الأفراد',t:'number',w:60},{k:'social',l:'الحالة الاجتماعية',w:140},{k:'active',l:'نشط',t:'bool'}]),
       c:listEditor('camps',[{k:'name',l:'المخيم / الجهة',w:180},{k:'nameEn',l:'الاسم بالإنجليزية',w:180},{k:'families',l:'عدد الأسر',t:'number',w:80},{k:'area',l:'المنطقة',w:140},{k:'notes',l:'ملاحظات',w:220}],{del:true}),
       s:Object.assign(listEditor('signers',[{k:'title',l:'المسمى الوظيفي',w:220},{k:'name',l:'الاسم',w:240}],{del:true}),{rows:clone(signerRoster())}),
       i:listEditor('items',[{k:'name',l:'الصنف',w:170},{k:'nameEn',l:'الاسم بالإنجليزية',w:170},{k:'unit',l:'الوحدة',w:80},{k:'unitEn',l:'الوحدة بالإنجليزية',w:70},{k:'min',l:'الحد الأدنى للتنبيه',t:'number',w:80},{k:'stockName',l:'الاسم في ملف المخازن',w:150}]),
       g:listEditor('glossary',[{k:'name',l:'النص بالعربية (كما يُكتب في الإدخال)',w:300},{k:'en',l:'الترجمة الإنجليزية',w:300}],{del:true})};
     const draw=k=>{const el=$('#ed-'+k);el.innerHTML=E[k].html();$$('[data-rm]',el).forEach(b=>b.onclick=()=>{E[k].read(el);E[k].rows.splice(+b.dataset.rm,1);draw(k)})};
-    ['w','c','i','s','g'].forEach(draw);
+    ['c','i','s','g'].forEach(draw);$$('[data-nav-go]').forEach(b=>b.onclick=()=>go(b.dataset.navGo));
     $$('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;E[k].read($('#ed-'+k));E[k].rows.push(k==='w'?{id:'w'+uid8(),name:'',wage:22,active:true}:k==='i'?{id:'i'+uid8(),name:'',unit:'',min:0}:k==='s'?{title:'',name:''}:k==='g'?{name:'',en:''}:{name:''});draw(k)});
     $$('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save;E[k].read($('#ed-'+k));const rows=E[k].rows.filter(r=>r.name);const c=clone(S.cfg);if(k==='s')c.settings.signers=rows;else c[E[k].key]=rows;if(await save('cfg/main',c))toast('تم الحفظ')});
     $('#c-save').onclick=async()=>{const c=clone(S.cfg);Object.assign(c.project,{titleAr:$('#c-tar').value,name:$('#c-name').value,code:$('#c-code').value,bakery:$('#c-bak').value,bakeryEn:$('#c-bake').value});
