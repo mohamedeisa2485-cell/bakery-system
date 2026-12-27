@@ -89,6 +89,8 @@ td input,td select{padding:4px 6px;font-size:13px}
 .p-bad{background:var(--bad-soft);color:var(--bad)}
 .p-mut{background:var(--sunk);color:var(--muted)}
 .attsheet td.nc{color:#999;background:#f3f3f3}
+.sheet tr.fri td{background:#eeeeee}
+.sheet tr.nc td{color:#999}
 .wk-list{display:grid;gap:8px}
 .wk{display:grid;grid-template-columns:minmax(160px,2fr) minmax(120px,1.2fr) minmax(150px,1.4fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface)}
 .wk b{display:block}.wk small{color:var(--muted);display:block;font-size:12px}
@@ -157,6 +159,7 @@ td input,td select{padding:4px 6px;font-size:13px}
 .sigs .ln{margin-top:34px;border-top:1px solid var(--paper-line);width:70%;margin-inline:auto}
 .hrhead td{text-align:start}
 .sgrows tbody td{height:26px}
+.sheet.full{padding-top:12px;padding-bottom:8px}.sheet.full .sgrows tbody td{height:19px;padding-top:0;padding-bottom:0;line-height:1.2}.sheet.full .sgrows thead th{padding-top:3px;padding-bottom:3px}.sheet.full .hrhead td,.sheet.full .hrhead th{padding-top:2px;padding-bottom:2px}
 .logos{display:flex;direction:ltr;justify-content:space-between;align-items:center;gap:20px;margin-bottom:12px;padding-bottom:8px;border-bottom:1.5px solid var(--paper-line)}
 .logos img{height:48px;width:auto;max-width:45%;object-fit:contain}
 .sheet{overflow:visible}
@@ -918,16 +921,17 @@ const RPT={
   sheetsig(){return RPT.sheets(true)},
   sheets(sg){
     const m=S.month,ad=attDays(m);const st=C().settings;const cd=s=>EN?mdy(s):dmy(s);
-    const ws=workersAll().filter(w=>Object.values(ad).some(v=>(v.m||{})[w.id]==='ح'));
-    if(!ws.length)return `<div class="sheet"><div class="empty">${T('لا يوجد حضور مسجل في '+monthAr(m)+'.','No attendance recorded in '+monN(m)+'.')}</div></div>`;
-    return ws.map((w,wi)=>{const ds=Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');
-      return `<div class="sheet ${wi?'pb':''}"><h3>${T('كشف الحضور اليومي','Daily Attendance Sheet')}</h3>
+    const ws=sg?workersAll().filter(w=>inMonth(w,m)):workersAll().filter(w=>Object.values(ad).some(v=>(v.m||{})[w.id]==='ح'));
+    if(!ws.length)return `<div class="sheet"><div class="empty">${sg?T('لا توجد عاملات على العقد في '+monthAr(m)+'.','No workers under contract in '+monN(m)+'.'):T('لا يوجد حضور مسجل في '+monthAr(m)+'.','No attendance recorded in '+monN(m)+'.')}</div></div>`;
+    return ws.map((w,wi)=>{const ds=sg?monthDates(m):Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');
+      return `<div class="sheet ${wi?'pb':''} ${sg?'full':''}"><h3>${T('كشف الحضور اليومي','Daily Attendance Sheet')}</h3>
       <table class="hrhead" style="margin-top:8px"><tr><th style="width:22%">${T('الاسم','Name')}</th><td colspan="2">${esc(wN(w))}</td><th>${T('رقم الهوية','ID No.')}</th><td>${esc(w.nid)}</td></tr>
       <tr><th rowspan="2">${T('بيانات العقد','Contract Details')}</th><th>${T('رقم العقد','Contract No.')}</th><th>${T('تاريخ العقد','Contract Date')}</th><th colspan="2">${T('تاريخ انتهاء العقد','Contract End Date')}</th></tr><tr><td>${esc(w.contractNo)}</td><td>${cd(w.contractDate)}</td><td colspan="2">${cd(wLast(w))}</td></tr>
       <tr><th rowspan="2">${T('بيانات المشروع','Project Details')}</th><td colspan="4" style="text-align:center">${esc(EN?P().name:(P().titleAr||P().name))}</td></tr><tr><td colspan="4" style="text-align:center">${esc(P().code)}</td></tr></table>
       <table class="${sg?'sgrows':''}" style="margin-top:12px"><thead><tr><th>${NO()}</th><th>${T('اليوم','Day')}</th><th>${T('التاريخ','Date')}</th><th>${T('وقت الحضور','Check in Time')}</th>${sg?`<th style="width:18%">${T('التوقيع','Signature')}</th>`:''}<th>${T('وقت الانصراف','Check Out Time')}</th>${sg?`<th style="width:18%">${T('التوقيع','Signature')}</th>`:''}</tr></thead><tbody>
-      ${ds.map((d,i)=>{const day=ad[d];const t=(day.t||{})[w.id]||{};return `<tr><td>${i+1}</td><td>${dayN(d)}</td><td>${dmy(d)}</td><td>${tmN(t.i||day.ui||st.defaultIn)}</td>${sg?'<td></td>':''}<td>${tmN(t.o||day.uo||st.defaultOut)}</td>${sg?'<td></td>':''}</tr>`}).join('')}</tbody>
-      <tfoot><tr><td colspan="3">${T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day')}</td><td colspan="${sg?4:2}">${ds.length}</td></tr></tfoot></table>
+      ${ds.map((d,i)=>{if(sg){const out=!onContract(w,d);const cls=[wd(d)===5?'fri':'',out?'nc':''].filter(Boolean).join(' ');const x=out?'–':'';return `<tr${cls?` class="${cls}"`:''}><td>${i+1}</td><td>${dayN(d)}</td><td>${dmy(d)}</td><td>${x}</td><td>${x}</td><td>${x}</td><td>${x}</td></tr>`}
+        const day=ad[d];const t=(day.t||{})[w.id]||{};return `<tr><td>${i+1}</td><td>${dayN(d)}</td><td>${dmy(d)}</td><td>${tmN(t.i||day.ui||st.defaultIn)}</td><td>${tmN(t.o||day.uo||st.defaultOut)}</td></tr>`}).join('')}</tbody>
+      <tfoot><tr><td colspan="3">${T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day')}</td><td colspan="${sg?4:2}">${sg?'':ds.length}</td></tr></tfoot></table>
       ${sigs()}</div>`}).join('');
   },
   attm(){
@@ -1198,9 +1202,10 @@ function buildExport(id){
     return deliver(fname,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   }
   if(id==='sheets'||id==='sheetsig'){const sg=id==='sheetsig';
-    const sh=[{name:T('الحضور','Attendance'),aoa:xlsAtt(m),w:[12,10]},{name:T('أوقات الدوام','Working hours'),aoa:xlsTimes(m),w:[12,10]}];const cd=s=>EN?mdy(s):dmy(s);
-    {const ad=attDays(m),st=C().settings;workersAll().forEach((w,i)=>{const ds=Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');if(!ds.length)return;
-      sh.push({name:T('كشف ','Sheet ')+String(i+1).padStart(2,'0'),w:sg?[6,14,14,16,22,16,22]:[6,14,14,16,16],aoa:[[T('كشف الحضور اليومي','Daily Attendance Sheet')],[T('الاسم','Name'),wN(w),'',T('رقم الهوية','ID No.'),w.nid],[T('رقم العقد','Contract No.'),w.contractNo,T('تاريخ العقد','Contract Date'),cd(w.contractDate),T('تاريخ الانتهاء: ','End Date: ')+cd(wLast(w))],[T('المشروع','Project'),EN?P().name:(P().titleAr||P().name)],[T('الرمز','Code'),P().code],[],[NO(),T('اليوم','Day'),T('التاريخ','Date'),T('وقت الحضور','Check in Time'),...(sg?[T('التوقيع','Signature')]:[]),T('وقت الانصراف','Check Out Time'),...(sg?[T('التوقيع','Signature')]:[])],...ds.map((d,k)=>{const t=(ad[d].t||{})[w.id]||{};const i=tmN(t.i||ad[d].ui||st.defaultIn),o=tmN(t.o||ad[d].uo||st.defaultOut);return sg?[k+1,dayN(d),dmy(d),i,'',o,'']:[k+1,dayN(d),dmy(d),i,o]}),[T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day'),'','',ds.length],...sigRows()]})})}
+    const sh=sg?[]:[{name:T('الحضور','Attendance'),aoa:xlsAtt(m),w:[12,10]},{name:T('أوقات الدوام','Working hours'),aoa:xlsTimes(m),w:[12,10]}];const cd=s=>EN?mdy(s):dmy(s);
+    {const ad=attDays(m),st=C().settings;(sg?workersAll().filter(w=>inMonth(w,m)):workersAll()).forEach((w,i)=>{const ds=sg?monthDates(m):Object.keys(ad).sort().filter(d=>(ad[d].m||{})[w.id]==='ح');if(!ds.length)return;
+      sh.push({name:T('كشف ','Sheet ')+String(i+1).padStart(2,'0'),w:sg?[6,14,14,16,22,16,22]:[6,14,14,16,16],aoa:[[T('كشف الحضور اليومي','Daily Attendance Sheet')],[T('الاسم','Name'),wN(w),'',T('رقم الهوية','ID No.'),w.nid],[T('رقم العقد','Contract No.'),w.contractNo,T('تاريخ العقد','Contract Date'),cd(w.contractDate),T('تاريخ الانتهاء: ','End Date: ')+cd(wLast(w))],[T('المشروع','Project'),EN?P().name:(P().titleAr||P().name)],[T('الرمز','Code'),P().code],[],[NO(),T('اليوم','Day'),T('التاريخ','Date'),T('وقت الحضور','Check in Time'),...(sg?[T('التوقيع','Signature')]:[]),T('وقت الانصراف','Check Out Time'),...(sg?[T('التوقيع','Signature')]:[])],...ds.map((d,k)=>{if(sg){const x=onContract(w,d)?'':'–';return [k+1,dayN(d),dmy(d),x,x,x,x]}const t=(ad[d].t||{})[w.id]||{};const i=tmN(t.i||ad[d].ui||st.defaultIn),o=tmN(t.o||ad[d].uo||st.defaultOut);return sg?[k+1,dayN(d),dmy(d),i,'',o,'']:[k+1,dayN(d),dmy(d),i,o]}),[T('أيام العمل في شهر '+MONTHS[+m.slice(5)-1],MONTHS_EN[+m.slice(5)-1]+'-Working Day'),'','',sg?'':ds.length],...sigRows()]})})}
+    if(!sh.length)return toast(T('لا توجد عاملات على العقد في هذا الشهر','No workers under contract this month'));
     return writeBook(sh,fname);
   }
   if(id==='payment'){const p=payroll(m);const cd=s=>EN?mdy(s):dmy(s);return writeBook([{name:T('الحضور والمستحقات','Attendance & Payment'),w:[4,34,12,12,16,13,13,10,10,10],aoa:[[T('اسم المشروع: ','Project Name: ')+(EN?P().name:(P().titleAr||P().name))],[T('رمز المشروع: ','Project Code: ')+P().code],[T('كشف حضور ومستحقات عمال المخبز','Bakery Workers Attendance & Payment Table')],[EN?monthEn(m):ma],[],[NO(),T('الاسم','Name'),T('رقم الهوية','ID'),T('رقم الجوال','Mobile No.'),T('رقم العقد','Contract No.'),T('تاريخ العقد','Contract Date'),T('تاريخ انتهاء العقد','End Date'),T('أيام الحضور','Attendance Days'),T('الأجر اليومي ($)','Daily Wage ($)'),T('الإجمالي ($)','Total ($)')],...p.rows.map((r,i)=>[i+1,wN(r.w),r.w.nid,r.w.mobile,r.w.contractNo,cd(r.w.contractDate),cd(wLast(r.w)),r.paid,num(r.w.wage),r.basic]),['','','','','','','','',T('الإجمالي ($)','Total ($)'),p.rows.reduce((a,r)=>a+r.basic,0)],...sigRows()]},{name:T('المستحقات','Payroll details'),aoa:xlsPay(m),w:[4,30,12]}],fname)}
